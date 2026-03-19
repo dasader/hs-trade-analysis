@@ -1,0 +1,96 @@
+from collections import defaultdict
+
+
+def analyze_trade_data(rows: list[dict], country_groups) -> dict:
+    """Analyze trade data rows and return structured result."""
+    country_agg = defaultdict(lambda: {
+        "export_amount": 0, "import_amount": 0,
+        "export_weight": 0, "import_weight": 0,
+    })
+    year_agg = defaultdict(lambda: {"export": 0, "import": 0})
+    by_hs: dict[str, list[dict]] = defaultdict(list)
+
+    for row in rows:
+        code = row["country_code"]
+        country_agg[code]["export_amount"] += row["export_amount"]
+        country_agg[code]["import_amount"] += row["import_amount"]
+        country_agg[code]["export_weight"] += row["export_weight"]
+        country_agg[code]["import_weight"] += row["import_weight"]
+        country_agg[code]["name"] = row["country_name"]
+
+        year = int(row["year_month"].split(".")[0])
+        year_agg[year]["export"] += row["export_amount"]
+        year_agg[year]["import"] += row["import_amount"]
+
+        by_hs[row["hs_code"]].append(row)
+
+    total_export = sum(c["export_amount"] for c in country_agg.values())
+    total_import = sum(c["import_amount"] for c in country_agg.values())
+
+    countries_sorted = sorted(
+        country_agg.items(), key=lambda x: x[1]["import_amount"], reverse=True
+    )
+
+    countries = []
+    cumulative = 0
+    cumulative_90_count = 0
+    found_90 = False
+
+    for code, agg in countries_sorted:
+        import_ratio = (agg["import_amount"] / total_import * 100) if total_import > 0 else 0
+        cumulative += import_ratio
+        countries.append({
+            "code": code,
+            "name": agg.get("name", code),
+            "continent": country_groups.get_continent(code),
+            "groups": country_groups.get_groups(code),
+            "export_amount": agg["export_amount"],
+            "import_amount": agg["import_amount"],
+            "export_weight": agg["export_weight"],
+            "import_weight": agg["import_weight"],
+            "import_ratio": round(import_ratio, 2),
+            "cumulative_ratio": round(cumulative, 2),
+        })
+        if not found_90 and cumulative >= 90.0:
+            cumulative_90_count = len(countries)
+            found_90 = True
+
+    if not found_90:
+        cumulative_90_count = len(countries)
+
+    top5 = countries[:5]
+
+    trend = sorted(
+        [{"year": y, "export": d["export"], "import": d["import"]} for y, d in year_agg.items()],
+        key=lambda x: x["year"],
+    )
+
+    by_hs_code = {}
+    hs_codes = sorted(by_hs.keys())
+    if len(hs_codes) > 1:
+        for hs_code in hs_codes:
+            sub_result = analyze_trade_data(by_hs[hs_code], country_groups)
+            del sub_result["by_hs_code"]
+            del sub_result["country_groups"]
+            by_hs_code[hs_code] = sub_result
+
+    return {
+        "summary": {
+            "total_export": total_export,
+            "total_import": total_import,
+            "balance": total_export - total_import,
+            "top5_countries": [
+                {"code": c["code"], "name": c["name"], "continent": c["continent"],
+                 "import_amount": c["import_amount"], "ratio": c["import_ratio"]}
+                for c in top5
+            ],
+            "cumulative_90_count": cumulative_90_count,
+        },
+        "trend": trend,
+        "countries": countries,
+        "by_hs_code": by_hs_code,
+        "country_groups": {
+            "continents": country_groups.list_continents(),
+            "blocs": country_groups.list_blocs(),
+        },
+    }
