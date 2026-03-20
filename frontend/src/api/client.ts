@@ -25,8 +25,13 @@ export async function exportExcel(req: AnalyzeRequest): Promise<void> {
 
   const blob = await resp.blob();
   const disposition = resp.headers.get('Content-Disposition') || '';
-  const match = disposition.match(/filename=(.+)/);
-  const filename = match ? match[1] : 'trade_analysis.xlsx';
+  const utf8Match = disposition.match(/filename\*=UTF-8''(.+)/);
+  const plainMatch = disposition.match(/filename=(.+)/);
+  const filename = utf8Match
+    ? decodeURIComponent(utf8Match[1])
+    : plainMatch
+      ? plainMatch[1]
+      : 'trade_analysis.xlsx';
 
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a');

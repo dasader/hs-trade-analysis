@@ -101,7 +101,7 @@ export default function SearchPanel({
 
   return (
     <div className="border-b border-[var(--color-border)] pb-8">
-      <div className="flex flex-col gap-5 lg:flex-row lg:items-end">
+      <div className="flex flex-col gap-5 lg:flex-row lg:items-start">
         {/* HS Code tag input */}
         <div className="flex-1">
           <label className="block text-[11px] font-semibold tracking-wider text-[var(--color-faint)] uppercase mb-2">
@@ -153,7 +153,7 @@ export default function SearchPanel({
         </div>
 
         {/* Year range */}
-        <div className="flex gap-3 items-end">
+        <div className="flex gap-3 items-end shrink-0">
           <div>
             <label className="block text-[11px] font-semibold tracking-wider text-[var(--color-faint)] uppercase mb-2">
               시작 연도
@@ -170,7 +170,7 @@ export default function SearchPanel({
               ))}
             </select>
           </div>
-          <span className="pb-3 text-[var(--color-faint)] font-light">&ndash;</span>
+          <span className="h-[44px] flex items-center text-[var(--color-faint)] font-light">&ndash;</span>
           <div>
             <label className="block text-[11px] font-semibold tracking-wider text-[var(--color-faint)] uppercase mb-2">
               종료 연도

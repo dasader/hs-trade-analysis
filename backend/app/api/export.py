@@ -1,4 +1,5 @@
 import io
+from urllib.parse import quote
 from fastapi import APIRouter
 from fastapi.responses import StreamingResponse
 from openpyxl import Workbook
@@ -80,8 +81,11 @@ async def export_excel(req: AnalyzeRequest):
         hs_label += f"_외{len(req.hs_codes)-3}건"
     filename = f"trade_analysis_{hs_label}_{req.start_year}-{req.end_year}.xlsx"
 
+    encoded_filename = quote(filename)
     return StreamingResponse(
         buffer,
         media_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
-        headers={"Content-Disposition": f"attachment; filename={filename}"},
+        headers={
+            "Content-Disposition": f"attachment; filename*=UTF-8''{encoded_filename}",
+        },
     )
