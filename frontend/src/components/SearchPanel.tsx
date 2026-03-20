@@ -40,6 +40,26 @@ export default function SearchPanel({
     [hsCodes, onHsCodesChange, maxHsCodes],
   );
 
+  const addCodes = useCallback(
+    (rawCodes: string[]) => {
+      const newCodes: string[] = [];
+      const existing = new Set(hsCodes);
+      for (const raw of rawCodes) {
+        const code = raw.replace(/\s/g, '').replace(/,/g, '');
+        if (!code) continue;
+        if (existing.has(code)) continue;
+        if (hsCodes.length + newCodes.length >= maxHsCodes) break;
+        existing.add(code);
+        newCodes.push(code);
+      }
+      if (newCodes.length > 0) {
+        onHsCodesChange([...hsCodes, ...newCodes]);
+      }
+      setInput('');
+    },
+    [hsCodes, onHsCodesChange, maxHsCodes],
+  );
+
   const removeCode = useCallback(
     (code: string) => {
       onHsCodesChange(hsCodes.filter((c) => c !== code));
@@ -60,7 +80,7 @@ export default function SearchPanel({
   const handleInputChange = (e: ChangeEvent<HTMLInputElement>) => {
     const val = e.target.value;
     if (val.includes(',')) {
-      val.split(',').forEach((part) => addCode(part));
+      addCodes(val.split(','));
     } else {
       setInput(val);
     }
@@ -70,7 +90,7 @@ export default function SearchPanel({
     const pasted = e.clipboardData.getData('text');
     if (pasted.includes(',')) {
       e.preventDefault();
-      pasted.split(',').map((s) => s.trim()).filter(Boolean).forEach((code) => addCode(code));
+      addCodes(pasted.split(','));
     }
   };
 
