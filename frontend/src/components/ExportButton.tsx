@@ -25,7 +25,7 @@ export default function ExportButton({ request }: ExportButtonProps) {
       type="button"
       onClick={handleExport}
       disabled={loading}
-      className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl text-sm font-bold text-white bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-700 hover:to-teal-700 disabled:opacity-50 disabled:cursor-not-allowed shadow-md hover:shadow-lg transition-all active:scale-[0.98]"
+      className="inline-flex items-center gap-2 px-5 py-2.5 text-sm font-bold text-white bg-[var(--color-ink)] hover:bg-[var(--color-ink-light)] disabled:opacity-40 disabled:cursor-not-allowed transition-colors active:scale-[0.98]"
     >
       {loading ? (
         <svg className="animate-spin w-4 h-4" viewBox="0 0 24 24" fill="none">

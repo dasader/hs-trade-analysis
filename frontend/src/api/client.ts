@@ -41,3 +41,14 @@ export async function getCountryGroups(): Promise<{ continents: string[]; blocs:
   if (!resp.ok) throw new Error('그룹 목록 조회 실패');
   return resp.json();
 }
+
+export interface AppConfig {
+  max_hs_codes: number;
+  max_year_range: number;
+}
+
+export async function getAppConfig(): Promise<AppConfig> {
+  const resp = await fetch(`${BASE_URL}/config`);
+  if (!resp.ok) return { max_hs_codes: 20, max_year_range: 3 };
+  return resp.json();
+}

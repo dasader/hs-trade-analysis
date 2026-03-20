@@ -30,8 +30,7 @@ export default function DrilldownPanel({ byHsCode }: DrilldownPanelProps) {
 
   return (
     <div className="space-y-3">
-      <h3 className="text-sm font-bold text-slate-700 tracking-wide px-1">
-        <span className="inline-block w-2 h-2 rounded-full bg-purple-500 mr-2 -translate-y-px" />
+      <h3 className="text-xs font-bold text-[var(--color-ink)] tracking-wide uppercase font-display px-1">
         HS 코드별 상세
       </h3>
       {codes.map((code) => {
@@ -41,23 +40,23 @@ export default function DrilldownPanel({ byHsCode }: DrilldownPanelProps) {
         return (
           <div
             key={code}
-            className="bg-white rounded-2xl shadow-[0_1px_3px_rgba(0,0,0,0.08),0_8px_32px_rgba(0,0,0,0.04)] overflow-hidden"
+            className="bg-[var(--color-surface)] border border-[var(--color-border)] overflow-hidden"
           >
             <button
               type="button"
               onClick={() => setOpenCode(isOpen ? null : code)}
-              className="w-full flex items-center justify-between px-5 py-4 hover:bg-slate-50/60 transition-colors text-left"
+              className="w-full flex items-center justify-between px-5 py-4 hover:bg-[var(--color-paper)] transition-colors text-left"
             >
               <div className="flex items-center gap-3">
-                <span className="px-2.5 py-1 rounded-lg text-xs font-mono font-bold bg-gradient-to-r from-sky-50 to-indigo-50 text-slate-700 border border-sky-200/60">
+                <span className="px-2.5 py-1 text-xs font-mono font-bold bg-[var(--color-paper)] text-[var(--color-ink)] border border-[var(--color-border)]">
                   {code}
                 </span>
-                <span className="text-sm text-slate-500">
+                <span className="text-sm text-[var(--color-muted)]">
                   수출 {formatCurrency(result.summary.total_export)} / 수입 {formatCurrency(result.summary.total_import)}
                 </span>
               </div>
               <svg
-                className={`w-5 h-5 text-slate-400 transition-transform ${isOpen ? 'rotate-180' : ''}`}
+                className={`w-4 h-4 text-[var(--color-faint)] transition-transform ${isOpen ? 'rotate-180' : ''}`}
                 fill="none"
                 viewBox="0 0 24 24"
                 strokeWidth={2}
@@ -68,9 +67,9 @@ export default function DrilldownPanel({ byHsCode }: DrilldownPanelProps) {
             </button>
 
             {isOpen && (
-              <div className="px-5 pb-5 space-y-4 border-t border-slate-100">
+              <div className="px-5 pb-5 space-y-4 border-t border-[var(--color-border)]">
                 {/* Mini summary */}
-                <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 pt-4">
+                <div className="grid grid-cols-2 sm:grid-cols-4 gap-px bg-[var(--color-border)] mt-4">
                   <MiniStat label="수출액" value={formatCurrency(result.summary.total_export)} />
                   <MiniStat label="수입액" value={formatCurrency(result.summary.total_import)} />
                   <MiniStat label="무역수지" value={formatCurrency(result.summary.balance)} />
@@ -82,12 +81,16 @@ export default function DrilldownPanel({ byHsCode }: DrilldownPanelProps) {
                   <div className="h-[180px]">
                     <ResponsiveContainer width="100%" height="100%">
                       <LineChart data={result.trend} margin={{ top: 8, right: 16, left: 8, bottom: 0 }}>
-                        <CartesianGrid strokeDasharray="3 3" stroke="#f0f0f0" />
-                        <XAxis dataKey="year" tick={{ fontSize: 11, fill: '#94a3b8' }} axisLine={false} tickLine={false} />
-                        <YAxis tickFormatter={yAxisFormatter} tick={{ fontSize: 10, fill: '#94a3b8' }} axisLine={false} tickLine={false} width={65} />
-                        <Tooltip formatter={tooltipFormatter} labelFormatter={labelFormatter} contentStyle={{ borderRadius: '8px', border: 'none', boxShadow: '0 2px 12px rgba(0,0,0,0.1)', fontSize: '12px' }} />
-                        <Line type="monotone" dataKey="export" name="수출" stroke="#10b981" strokeWidth={2} dot={{ r: 2.5 }} />
-                        <Line type="monotone" dataKey="import" name="수입" stroke="#3b82f6" strokeWidth={2} dot={{ r: 2.5 }} />
+                        <CartesianGrid strokeDasharray="3 3" stroke="var(--color-border-light)" />
+                        <XAxis dataKey="year" tick={{ fontSize: 10, fill: 'var(--color-faint)' }} axisLine={false} tickLine={false} />
+                        <YAxis tickFormatter={yAxisFormatter} tick={{ fontSize: 9, fill: 'var(--color-faint)' }} axisLine={false} tickLine={false} width={65} />
+                        <Tooltip
+                          formatter={tooltipFormatter}
+                          labelFormatter={labelFormatter}
+                          contentStyle={{ borderRadius: '0', border: '1px solid var(--color-border)', boxShadow: '0 2px 8px rgba(0,0,0,0.06)', fontSize: '11px' }}
+                        />
+                        <Line type="monotone" dataKey="export" name="수출" stroke="var(--color-positive)" strokeWidth={1.5} dot={{ r: 2 }} />
+                        <Line type="monotone" dataKey="import" name="수입" stroke="var(--color-accent)" strokeWidth={1.5} dot={{ r: 2 }} />
                       </LineChart>
                     </ResponsiveContainer>
                   </div>
@@ -97,22 +100,22 @@ export default function DrilldownPanel({ byHsCode }: DrilldownPanelProps) {
                 <div className="overflow-x-auto">
                   <table className="w-full text-xs">
                     <thead>
-                      <tr className="bg-slate-50/80 border-y border-slate-100">
-                        <th className="text-left px-3 py-2 font-semibold text-slate-400">#</th>
-                        <th className="text-left px-3 py-2 font-semibold text-slate-400">국가</th>
-                        <th className="text-right px-3 py-2 font-semibold text-slate-400">수입액</th>
-                        <th className="text-right px-3 py-2 font-semibold text-slate-400">비중</th>
-                        <th className="text-right px-3 py-2 font-semibold text-slate-400">수출액</th>
+                      <tr className="border-y border-[var(--color-border)]">
+                        <th className="text-left px-3 py-2 font-semibold text-[var(--color-faint)]">#</th>
+                        <th className="text-left px-3 py-2 font-semibold text-[var(--color-faint)]">국가</th>
+                        <th className="text-right px-3 py-2 font-semibold text-[var(--color-faint)]">수입액</th>
+                        <th className="text-right px-3 py-2 font-semibold text-[var(--color-faint)]">비중</th>
+                        <th className="text-right px-3 py-2 font-semibold text-[var(--color-faint)]">수출액</th>
                       </tr>
                     </thead>
                     <tbody>
                       {result.countries.slice(0, 10).map((c, i) => (
-                        <tr key={c.code} className="border-b border-slate-50">
-                          <td className="px-3 py-2 text-slate-300 font-bold">{i + 1}</td>
-                          <td className="px-3 py-2 font-semibold text-slate-700">{c.name}</td>
-                          <td className="px-3 py-2 text-right font-mono text-slate-600">{formatCurrency(c.import_amount)}</td>
-                          <td className="px-3 py-2 text-right font-mono text-slate-500">{formatPercent(c.import_ratio)}</td>
-                          <td className="px-3 py-2 text-right font-mono text-emerald-600">{formatCurrency(c.export_amount)}</td>
+                        <tr key={c.code} className="border-b border-[var(--color-border-light)]">
+                          <td className="px-3 py-2 text-[var(--color-faint)] font-bold">{i + 1}</td>
+                          <td className="px-3 py-2 font-semibold text-[var(--color-ink)]">{c.name}</td>
+                          <td className="px-3 py-2 text-right font-mono text-[var(--color-muted)]">{formatCurrency(c.import_amount)}</td>
+                          <td className="px-3 py-2 text-right font-mono text-[var(--color-faint)]">{formatPercent(c.import_ratio)}</td>
+                          <td className="px-3 py-2 text-right font-mono text-[var(--color-positive)]">{formatCurrency(c.export_amount)}</td>
                         </tr>
                       ))}
                     </tbody>
@@ -129,9 +132,9 @@ export default function DrilldownPanel({ byHsCode }: DrilldownPanelProps) {
 
 function MiniStat({ label, value }: { label: string; value: string }) {
   return (
-    <div className="bg-slate-50/80 rounded-xl px-3 py-2.5">
-      <p className="text-[10px] font-semibold tracking-wider text-slate-400 uppercase">{label}</p>
-      <p className="text-base font-extrabold text-slate-700 mt-0.5">{value}</p>
+    <div className="bg-[var(--color-surface)] px-3 py-2.5">
+      <p className="text-[10px] font-semibold tracking-wider text-[var(--color-faint)] uppercase">{label}</p>
+      <p className="text-base font-extrabold text-[var(--color-ink)] mt-0.5 font-display">{value}</p>
     </div>
   );
 }

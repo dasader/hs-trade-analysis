@@ -1,6 +1,7 @@
 from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel, field_validator
 
+from app.config import MAX_HS_CODES, MAX_YEAR_RANGE
 from app.deps import db, country_groups, customs_client
 from app.services.analyzer import analyze_trade_data
 
@@ -18,8 +19,8 @@ class AnalyzeRequest(BaseModel):
     def validate_hs_codes(cls, v):
         if len(v) == 0:
             raise ValueError("HS코드를 1개 이상 입력해주세요")
-        if len(v) > 20:
-            raise ValueError("HS코드는 최대 20개까지 입력 가능합니다")
+        if len(v) > MAX_HS_CODES:
+            raise ValueError(f"HS코드는 최대 {MAX_HS_CODES}개까지 입력 가능합니다")
         for code in v:
             if not code.isdigit() or len(code) < 2 or len(code) > 10:
                 raise ValueError(f"올바르지 않은 HS코드: {code} (숫자 2~10자리)")
@@ -29,8 +30,8 @@ class AnalyzeRequest(BaseModel):
     @classmethod
     def validate_year_range(cls, v, info):
         start = info.data.get("start_year")
-        if start and v - start >= 3:
-            raise ValueError("연도 범위는 최대 3년입니다")
+        if start and v - start >= MAX_YEAR_RANGE:
+            raise ValueError(f"연도 범위는 최대 {MAX_YEAR_RANGE}년입니다")
         if start and v < start:
             raise ValueError("종료연도가 시작연도보다 작습니다")
         return v
@@ -71,6 +72,14 @@ async def analyze(req: AnalyzeRequest):
         result["errors"] = errors
 
     return result
+
+
+@router.get("/config")
+def get_config():
+    return {
+        "max_hs_codes": MAX_HS_CODES,
+        "max_year_range": MAX_YEAR_RANGE,
+    }
 
 
 @router.get("/country-groups")

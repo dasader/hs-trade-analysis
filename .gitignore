@@ -1,11 +1,46 @@
+# Environment
+.env
+.env.*
+!.env.example
+
+# Python
 __pycache__/
 *.pyc
 *.pyo
-.env
+.pytest_cache/
+.mypy_cache/
+*.egg-info/
+
+# Database
 *.db
 *.sqlite3
+
+# Node
 node_modules/
 dist/
+dist-ssr/
 .vite/
+*.local
+
+# Logs
+*.log
+npm-debug.log*
+
+# Generated
 *.xlsx
+
+# OS
 .DS_Store
+Thumbs.db
+
+# IDE
+.vscode/
+.idea/
+*.suo
+*.ntvs*
+*.njsproj
+*.sln
+*.sw?
+
+# Docker
+trade-data/

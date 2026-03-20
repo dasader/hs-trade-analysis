@@ -1,4 +1,4 @@
-import { useState, useCallback, type KeyboardEvent, type ChangeEvent } from 'react';
+import { useState, useCallback, type KeyboardEvent, type ChangeEvent, type ClipboardEvent } from 'react';
 
 interface SearchPanelProps {
   hsCodes: string[];
@@ -9,6 +9,7 @@ interface SearchPanelProps {
   onEndYearChange: (year: number) => void;
   onSearch: () => void;
   loading: boolean;
+  maxHsCodes: number;
 }
 
 const CURRENT_YEAR = 2025;
@@ -23,6 +24,7 @@ export default function SearchPanel({
   onEndYearChange,
   onSearch,
   loading,
+  maxHsCodes,
 }: SearchPanelProps) {
   const [input, setInput] = useState('');
 
@@ -30,12 +32,12 @@ export default function SearchPanel({
     (raw: string) => {
       const code = raw.replace(/\s/g, '').replace(/,/g, '');
       if (!code) return;
-      if (hsCodes.length >= 20) return;
+      if (hsCodes.length >= maxHsCodes) return;
       if (hsCodes.includes(code)) return;
       onHsCodesChange([...hsCodes, code]);
       setInput('');
     },
-    [hsCodes, onHsCodesChange],
+    [hsCodes, onHsCodesChange, maxHsCodes],
   );
 
   const removeCode = useCallback(
@@ -64,27 +66,40 @@ export default function SearchPanel({
     }
   };
 
+  const handlePaste = (e: ClipboardEvent<HTMLInputElement>) => {
+    const pasted = e.clipboardData.getData('text');
+    if (pasted.includes(',')) {
+      e.preventDefault();
+      pasted.split(',').map((s) => s.trim()).filter(Boolean).forEach((code) => addCode(code));
+    }
+  };
+
+  const clearAll = () => {
+    onHsCodesChange([]);
+    setInput('');
+  };
+
   return (
-    <div className="bg-white rounded-2xl shadow-[0_1px_3px_rgba(0,0,0,0.08),0_8px_32px_rgba(0,0,0,0.04)] p-6">
-      <div className="flex flex-col gap-4 lg:flex-row lg:items-end">
+    <div className="border-b border-[var(--color-border)] pb-8">
+      <div className="flex flex-col gap-5 lg:flex-row lg:items-end">
         {/* HS Code tag input */}
         <div className="flex-1">
-          <label className="block text-xs font-semibold tracking-wider text-slate-400 uppercase mb-2">
+          <label className="block text-[11px] font-semibold tracking-wider text-[var(--color-faint)] uppercase mb-2">
             HS 코드
           </label>
           <div
-            className="flex flex-wrap items-center gap-1.5 min-h-[44px] px-3 py-2 rounded-xl border border-slate-200 bg-slate-50/60 focus-within:border-sky-400 focus-within:ring-2 focus-within:ring-sky-100 transition-all"
+            className="flex flex-wrap items-center gap-1.5 min-h-[44px] px-3 py-2 border border-[var(--color-border)] bg-[var(--color-surface)] focus-within:border-[var(--color-ink)] transition-colors"
           >
             {hsCodes.map((code) => (
               <span
                 key={code}
-                className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-sm font-mono font-semibold bg-gradient-to-r from-sky-50 to-indigo-50 text-slate-700 border border-sky-200/60"
+                className="inline-flex items-center gap-1 px-2.5 py-1 text-sm font-mono font-semibold bg-[var(--color-paper)] text-[var(--color-ink)] border border-[var(--color-border)]"
               >
                 {code}
                 <button
                   type="button"
                   onClick={() => removeCode(code)}
-                  className="ml-0.5 w-4 h-4 flex items-center justify-center rounded-full hover:bg-red-100 hover:text-red-500 text-slate-400 transition-colors text-xs leading-none"
+                  className="ml-0.5 w-4 h-4 flex items-center justify-center hover:text-[var(--color-accent)] text-[var(--color-faint)] transition-colors text-xs leading-none"
                   aria-label={`${code} 삭제`}
                 >
                   &times;
@@ -96,26 +111,37 @@ export default function SearchPanel({
               value={input}
               onChange={handleInputChange}
               onKeyDown={handleKeyDown}
-              placeholder={hsCodes.length === 0 ? 'HS 코드 입력 (Enter로 추가)' : hsCodes.length >= 20 ? '최대 20개' : '추가 입력...'}
-              disabled={hsCodes.length >= 20}
-              className="flex-1 min-w-[140px] py-1 bg-transparent outline-none text-sm placeholder:text-slate-300 font-mono disabled:cursor-not-allowed"
+              onPaste={handlePaste}
+              placeholder={hsCodes.length === 0 ? 'HS 코드 입력 (Enter로 추가)' : hsCodes.length >= maxHsCodes ? `최대 ${maxHsCodes}개` : '추가 입력...'}
+              disabled={hsCodes.length >= maxHsCodes}
+              className="flex-1 min-w-[140px] py-1 bg-transparent outline-none text-sm placeholder:text-[var(--color-faint)]/50 font-mono disabled:cursor-not-allowed"
             />
+            {hsCodes.length > 0 && (
+              <button
+                type="button"
+                onClick={clearAll}
+                className="ml-1 px-2 py-1 text-xs font-medium text-[var(--color-faint)] hover:text-[var(--color-accent)] transition-colors whitespace-nowrap"
+                aria-label="전체 삭제"
+              >
+                전체 삭제
+              </button>
+            )}
           </div>
-          <p className="mt-1 text-xs text-slate-400">
-            Enter 또는 쉼표(,)로 구분 &middot; 최대 20개 &middot; {hsCodes.length}/20
+          <p className="mt-1.5 text-xs text-[var(--color-faint)]">
+            Enter 또는 쉼표(,)로 구분 &middot; 최대 {maxHsCodes}개 &middot; {hsCodes.length}/{maxHsCodes}
           </p>
         </div>
 
         {/* Year range */}
         <div className="flex gap-3 items-end">
           <div>
-            <label className="block text-xs font-semibold tracking-wider text-slate-400 uppercase mb-2">
+            <label className="block text-[11px] font-semibold tracking-wider text-[var(--color-faint)] uppercase mb-2">
               시작 연도
             </label>
             <select
               value={startYear}
               onChange={(e) => onStartYearChange(Number(e.target.value))}
-              className="h-[44px] px-3 rounded-xl border border-slate-200 bg-slate-50/60 text-sm font-semibold text-slate-700 focus:border-sky-400 focus:ring-2 focus:ring-sky-100 transition-all outline-none cursor-pointer"
+              className="h-[44px] px-3 border border-[var(--color-border)] bg-[var(--color-surface)] text-sm font-semibold text-[var(--color-ink)] focus:border-[var(--color-ink)] transition-colors outline-none cursor-pointer"
             >
               {YEARS.map((y) => (
                 <option key={y} value={y} disabled={y > endYear}>
@@ -124,15 +150,15 @@ export default function SearchPanel({
               ))}
             </select>
           </div>
-          <span className="pb-3 text-slate-300 font-light">&ndash;</span>
+          <span className="pb-3 text-[var(--color-faint)] font-light">&ndash;</span>
           <div>
-            <label className="block text-xs font-semibold tracking-wider text-slate-400 uppercase mb-2">
+            <label className="block text-[11px] font-semibold tracking-wider text-[var(--color-faint)] uppercase mb-2">
               종료 연도
             </label>
             <select
               value={endYear}
               onChange={(e) => onEndYearChange(Number(e.target.value))}
-              className="h-[44px] px-3 rounded-xl border border-slate-200 bg-slate-50/60 text-sm font-semibold text-slate-700 focus:border-sky-400 focus:ring-2 focus:ring-sky-100 transition-all outline-none cursor-pointer"
+              className="h-[44px] px-3 border border-[var(--color-border)] bg-[var(--color-surface)] text-sm font-semibold text-[var(--color-ink)] focus:border-[var(--color-ink)] transition-colors outline-none cursor-pointer"
             >
               {YEARS.map((y) => (
                 <option key={y} value={y} disabled={y < startYear}>
@@ -147,7 +173,7 @@ export default function SearchPanel({
             type="button"
             onClick={onSearch}
             disabled={loading || hsCodes.length === 0}
-            className="h-[44px] px-7 rounded-xl text-sm font-bold text-white bg-gradient-to-r from-[#0f2b5b] to-[#1a3f7a] hover:from-[#1a3f7a] hover:to-[#2554a0] disabled:opacity-40 disabled:cursor-not-allowed shadow-md hover:shadow-lg transition-all active:scale-[0.98]"
+            className="h-[44px] px-7 text-sm font-bold text-white bg-[var(--color-ink)] hover:bg-[var(--color-ink-light)] disabled:opacity-30 disabled:cursor-not-allowed transition-colors active:scale-[0.98]"
           >
             {loading ? (
               <span className="flex items-center gap-2">
@@ -155,7 +181,7 @@ export default function SearchPanel({
                   <circle cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="3" className="opacity-25" />
                   <path d="M4 12a8 8 0 018-8" stroke="currentColor" strokeWidth="3" strokeLinecap="round" className="opacity-75" />
                 </svg>
-                분석 중...
+                분석 중
               </span>
             ) : (
               '조회'

@@ -14,7 +14,7 @@ interface ImportPieChartProps {
   totalImport: number;
 }
 
-const COLORS = ['#3b82f6', '#6366f1', '#8b5cf6', '#0ea5e9', '#06b6d4', '#94a3b8'];
+const COLORS = ['#1c1917', '#78716c', '#a8a29e', '#d6d3d1', '#e7e5e4', '#f5f5f4'];
 
 interface PieEntry {
   name: string;
@@ -39,9 +39,8 @@ export default function ImportPieChart({ top5, totalImport }: ImportPieChartProp
   ];
 
   return (
-    <div className="bg-white rounded-2xl shadow-[0_1px_3px_rgba(0,0,0,0.08),0_8px_32px_rgba(0,0,0,0.04)] p-6">
-      <h3 className="text-sm font-bold text-slate-700 mb-4 tracking-wide">
-        <span className="inline-block w-2 h-2 rounded-full bg-indigo-500 mr-2 -translate-y-px" />
+    <div className="bg-[var(--color-surface)] border border-[var(--color-border)] p-6">
+      <h3 className="text-xs font-bold text-[var(--color-ink)] mb-5 tracking-wide uppercase font-display">
         수입 상위 5개국
       </h3>
       <div className="h-[280px]">
@@ -54,7 +53,7 @@ export default function ImportPieChart({ top5, totalImport }: ImportPieChartProp
               outerRadius={90}
               innerRadius={50}
               dataKey="value"
-              paddingAngle={2}
+              paddingAngle={1}
               strokeWidth={0}
             >
               {chartData.map((_entry, index) => (
@@ -68,16 +67,17 @@ export default function ImportPieChart({ top5, totalImport }: ImportPieChartProp
                 props.payload.name,
               ]) as any}
               contentStyle={{
-                borderRadius: '12px',
-                border: 'none',
-                boxShadow: '0 4px 24px rgba(0,0,0,0.12)',
-                fontSize: '13px',
+                borderRadius: '0',
+                border: '1px solid var(--color-border)',
+                boxShadow: '0 2px 8px rgba(0,0,0,0.06)',
+                fontSize: '12px',
+                fontFamily: 'var(--font-mono)',
               }}
             />
             <Legend
-              wrapperStyle={{ fontSize: '12px', paddingTop: '8px' }}
+              wrapperStyle={{ fontSize: '11px', paddingTop: '8px' }}
               formatter={(value: string) => (
-                <span className="text-slate-600">{value}</span>
+                <span className="text-[var(--color-muted)]">{value}</span>
               )}
             />
           </PieChart>

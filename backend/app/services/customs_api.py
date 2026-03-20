@@ -3,7 +3,7 @@ import xml.etree.ElementTree as ET
 
 import httpx
 
-API_URL = "http://apis.data.go.kr/1220000/nitemtrade/getNitemtradeList"
+from app.config import CUSTOMS_API_URL, API_REQUEST_TIMEOUT, API_MAX_RETRIES, API_RETRY_DELAY
 
 
 class CustomsAPIClient:
@@ -42,7 +42,7 @@ class CustomsAPIClient:
 
         return records
 
-    async def fetch(self, hs_code: str, year: int, max_retries: int = 2) -> list[dict]:
+    async def fetch(self, hs_code: str, year: int) -> list[dict]:
         params = {
             "serviceKey": self.api_key,
             "strtYymm": f"{year}01",
@@ -51,16 +51,16 @@ class CustomsAPIClient:
         }
 
         last_error = None
-        for attempt in range(max_retries + 1):
+        for attempt in range(API_MAX_RETRIES + 1):
             try:
-                async with httpx.AsyncClient(timeout=10.0) as client:
-                    response = await client.get(API_URL, params=params)
+                async with httpx.AsyncClient(timeout=API_REQUEST_TIMEOUT) as client:
+                    response = await client.get(CUSTOMS_API_URL, params=params)
                     response.raise_for_status()
                     return self.parse_response(response.text, hs_code)
             except (httpx.HTTPError, ValueError) as e:
                 last_error = e
-                if attempt < max_retries:
-                    await asyncio.sleep(1)
+                if attempt < API_MAX_RETRIES:
+                    await asyncio.sleep(API_RETRY_DELAY)
 
         raise last_error
 
