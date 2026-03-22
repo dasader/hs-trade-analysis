@@ -12,7 +12,7 @@ interface SearchPanelProps {
   maxHsCodes: number;
 }
 
-const CURRENT_YEAR = 2025;
+const CURRENT_YEAR = new Date().getFullYear();
 const YEARS = Array.from({ length: 20 }, (_, i) => CURRENT_YEAR - i);
 
 export default function SearchPanel({

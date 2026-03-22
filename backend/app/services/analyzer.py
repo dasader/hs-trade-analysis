@@ -7,7 +7,7 @@ def analyze_trade_data(rows: list[dict], country_groups) -> dict:
         "export_amount": 0, "import_amount": 0,
         "export_weight": 0, "import_weight": 0,
     })
-    year_agg = defaultdict(lambda: {"export": 0, "import": 0})
+    year_agg = defaultdict(lambda: {"export": 0, "import": 0, "months": set()})
     by_hs: dict[str, list[dict]] = defaultdict(list)
 
     for row in rows:
@@ -18,9 +18,13 @@ def analyze_trade_data(rows: list[dict], country_groups) -> dict:
         country_agg[code]["import_weight"] += row["import_weight"]
         country_agg[code]["name"] = row["country_name"]
 
-        year = int(row["year_month"].split(".")[0])
+        ym_parts = row["year_month"].split(".")
+        year = int(ym_parts[0])
+        month = int(ym_parts[1]) if len(ym_parts) > 1 else 0
         year_agg[year]["export"] += row["export_amount"]
         year_agg[year]["import"] += row["import_amount"]
+        if month:
+            year_agg[year]["months"].add(month)
 
         by_hs[row["hs_code"]].append(row)
 
@@ -61,7 +65,16 @@ def analyze_trade_data(rows: list[dict], country_groups) -> dict:
     top5 = countries[:5]
 
     trend = sorted(
-        [{"year": y, "export": d["export"], "import": d["import"]} for y, d in year_agg.items()],
+        [
+            {
+                "year": y,
+                "export": d["export"],
+                "import": d["import"],
+                "month_count": len(d["months"]) if d["months"] else 12,
+                "max_month": max(d["months"]) if d["months"] else 12,
+            }
+            for y, d in year_agg.items()
+        ],
         key=lambda x: x["year"],
     )
 

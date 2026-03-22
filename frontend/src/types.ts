@@ -31,6 +31,8 @@ export interface TrendItem {
   year: number;
   export: number;
   import: number;
+  month_count: number;
+  max_month: number;
 }
 
 export interface HsCodeResult {

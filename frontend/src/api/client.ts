@@ -54,6 +54,6 @@ export interface AppConfig {
 
 export async function getAppConfig(): Promise<AppConfig> {
   const resp = await fetch(`${BASE_URL}/config`);
-  if (!resp.ok) return { max_hs_codes: 20, max_year_range: 3 };
+  if (!resp.ok) return { max_hs_codes: 20, max_year_range: 4 };
   return resp.json();
 }

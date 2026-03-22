@@ -18,11 +18,18 @@ interface TrendChartProps {
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 const tooltipFormatter = ((value: any) => formatCurrency(Number(value))) as any;
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
-const labelFormatter = ((label: any) => `${label}년`) as any;
+const labelFormatter = ((label: any, payload: any[]) => {
+  if (payload?.[0]?.payload?.month_count < 12) {
+    return `${label}년 (1~${payload[0].payload.max_month}월)`;
+  }
+  return `${label}년`;
+}) as any;
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 const yAxisFormatter = ((value: any) => formatCurrency(Number(value))) as any;
 
 export default function TrendChart({ data }: TrendChartProps) {
+  const partialYears = data.filter((d) => d.month_count < 12);
+
   return (
     <div className="bg-[var(--color-surface)] border border-[var(--color-border)] p-6">
       <h3 className="text-xs font-bold text-[var(--color-ink)] mb-5 tracking-wide uppercase font-display">
@@ -37,6 +44,10 @@ export default function TrendChart({ data }: TrendChartProps) {
               tick={{ fontSize: 11, fill: 'var(--color-faint)' }}
               axisLine={{ stroke: 'var(--color-border)' }}
               tickLine={false}
+              tickFormatter={(year: number) => {
+                const item = data.find((d) => d.year === year);
+                return item && item.month_count < 12 ? `${year}*` : `${year}`;
+              }}
             />
             <YAxis
               tickFormatter={yAxisFormatter}
@@ -80,6 +91,11 @@ export default function TrendChart({ data }: TrendChartProps) {
           </LineChart>
         </ResponsiveContainer>
       </div>
+      {partialYears.length > 0 && (
+        <p className="mt-3 text-[11px] text-[var(--color-faint)]">
+          * {partialYears.map((p) => `${p.year}년 1~${p.max_month}월`).join(', ')} 기준 (연간 미완결 데이터)
+        </p>
+      )}
     </div>
   );
 }

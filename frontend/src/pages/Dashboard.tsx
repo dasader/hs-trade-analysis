@@ -10,43 +10,22 @@ import CountryTable from '../components/CountryTable';
 import DrilldownPanel from '../components/DrilldownPanel';
 import ExportButton from '../components/ExportButton';
 
-function getQueryParams(): { hs: string[]; from: number; to: number } {
-  const params = new URLSearchParams(window.location.search);
-  const hs = params.get('hs')?.split(',').filter(Boolean) ?? [];
-  const from = Number(params.get('from')) || 2022;
-  const to = Number(params.get('to')) || 2024;
-  return { hs, from, to };
-}
-
-function setQueryParams(hs: string[], from: number, to: number) {
-  const params = new URLSearchParams();
-  if (hs.length > 0) params.set('hs', hs.join(','));
-  params.set('from', String(from));
-  params.set('to', String(to));
-  const url = `${window.location.pathname}?${params.toString()}`;
-  window.history.replaceState(null, '', url);
-}
+const CURRENT_YEAR = new Date().getFullYear();
 
 export default function Dashboard() {
-  const initial = getQueryParams();
-  const [hsCodes, setHsCodes] = useState<string[]>(initial.hs);
-  const [startYear, setStartYear] = useState(initial.from);
-  const [endYear, setEndYear] = useState(initial.to);
+  const [hsCodes, setHsCodes] = useState<string[]>([]);
+  const [startYear, setStartYear] = useState(CURRENT_YEAR - 3);
+  const [endYear, setEndYear] = useState(CURRENT_YEAR);
   const [loading, setLoading] = useState(false);
   const [results, setResults] = useState<AnalysisResult | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [activeGroup, setActiveGroup] = useState('전체');
-  const [config, setConfig] = useState<AppConfig>({ max_hs_codes: 20, max_year_range: 3 });
+  const [config, setConfig] = useState<AppConfig>({ max_hs_codes: 20, max_year_range: 4 });
 
   // Load config
   useEffect(() => {
     getAppConfig().then(setConfig);
   }, []);
-
-  // Sync URL
-  useEffect(() => {
-    setQueryParams(hsCodes, startYear, endYear);
-  }, [hsCodes, startYear, endYear]);
 
   const doSearch = useCallback(async () => {
     if (hsCodes.length === 0) return;
@@ -67,15 +46,6 @@ export default function Dashboard() {
       setLoading(false);
     }
   }, [hsCodes, startYear, endYear]);
-
-  // Auto-fetch if URL has HS codes on mount
-  useEffect(() => {
-    if (initial.hs.length > 0) {
-      doSearch();
-    }
-    // only on mount
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
 
   // Filter countries by active group
   const filteredCountries: CountryData[] = useMemo(() => {
