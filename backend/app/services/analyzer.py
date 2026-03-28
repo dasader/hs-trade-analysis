@@ -1,4 +1,5 @@
 from collections import defaultdict
+from app.services.risk_analyzer import calculate_supply_chain_risk
 
 
 def analyze_trade_data(rows: list[dict], country_groups) -> dict:
@@ -8,6 +9,7 @@ def analyze_trade_data(rows: list[dict], country_groups) -> dict:
         "export_weight": 0, "import_weight": 0,
     })
     year_agg = defaultdict(lambda: {"export": 0, "import": 0, "months": set()})
+    month_agg = defaultdict(lambda: {"export": 0, "import": 0})
     by_hs: dict[str, list[dict]] = defaultdict(list)
 
     for row in rows:
@@ -25,6 +27,9 @@ def analyze_trade_data(rows: list[dict], country_groups) -> dict:
         year_agg[year]["import"] += row["import_amount"]
         if month:
             year_agg[year]["months"].add(month)
+            ym_key = f"{year}.{month:02d}"
+            month_agg[ym_key]["export"] += row["export_amount"]
+            month_agg[ym_key]["import"] += row["import_amount"]
 
         by_hs[row["hs_code"]].append(row)
 
@@ -78,6 +83,18 @@ def analyze_trade_data(rows: list[dict], country_groups) -> dict:
         key=lambda x: x["year"],
     )
 
+    trend_monthly = sorted(
+        [
+            {
+                "year_month": ym,
+                "export": d["export"],
+                "import": d["import"],
+            }
+            for ym, d in month_agg.items()
+        ],
+        key=lambda x: x["year_month"],
+    )
+
     by_hs_code = {}
     hs_codes = sorted(by_hs.keys())
     if len(hs_codes) > 1:
@@ -86,6 +103,12 @@ def analyze_trade_data(rows: list[dict], country_groups) -> dict:
             del sub_result["by_hs_code"]
             del sub_result["country_groups"]
             by_hs_code[hs_code] = sub_result
+
+    # Build monthly import totals for volatility calculation
+    monthly_import_totals = [month_agg[ym]["import"] for ym in sorted(month_agg.keys())]
+
+    # Calculate supply chain risk
+    supply_chain_risk = calculate_supply_chain_risk(countries, monthly_import_totals)
 
     return {
         "summary": {
@@ -98,8 +121,10 @@ def analyze_trade_data(rows: list[dict], country_groups) -> dict:
                 for c in top5
             ],
             "cumulative_90_count": cumulative_90_count,
+            "supply_chain_risk": supply_chain_risk,
         },
         "trend": trend,
+        "trend_monthly": trend_monthly,
         "countries": countries,
         "by_hs_code": by_hs_code,
         "country_groups": {

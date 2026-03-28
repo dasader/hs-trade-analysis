@@ -42,7 +42,7 @@ def test_analyze_validates_max_hs_codes():
 
 def test_analyze_validates_year_range():
     resp = client.post("/api/analyze", json={
-        "hs_codes": ["0202"], "start_year": 2020, "end_year": 2024
+        "hs_codes": ["0202"], "start_year": 2018, "end_year": 2024
     })
     assert resp.status_code == 422
 
@@ -63,6 +63,12 @@ def test_analyze_returns_result(mock_db, mock_client):
     assert "summary" in data
     assert "countries" in data
     assert data["summary"]["total_import"] > 0
+    assert "supply_chain_risk" in data["summary"]
+    risk = data["summary"]["supply_chain_risk"]
+    assert "overall_score" in risk
+    assert "overall_grade" in risk
+    assert "indicators" in risk
+    assert set(risk["indicators"].keys()) == {"hhi", "top1_dependency", "volatility", "diversity"}
 
 
 def test_country_groups_returns_list():
