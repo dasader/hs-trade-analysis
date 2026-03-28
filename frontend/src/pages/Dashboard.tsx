@@ -14,13 +14,13 @@ const CURRENT_YEAR = new Date().getFullYear();
 
 export default function Dashboard() {
   const [hsCodes, setHsCodes] = useState<string[]>([]);
-  const [startYear, setStartYear] = useState(CURRENT_YEAR - 3);
+  const [startYear, setStartYear] = useState(CURRENT_YEAR - 4);
   const [endYear, setEndYear] = useState(CURRENT_YEAR);
   const [loading, setLoading] = useState(false);
   const [results, setResults] = useState<AnalysisResult | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [activeGroup, setActiveGroup] = useState('전체');
-  const [config, setConfig] = useState<AppConfig>({ max_hs_codes: 20, max_year_range: 4 });
+  const [config, setConfig] = useState<AppConfig>({ max_hs_codes: 20, max_year_range: 6 });
 
   // Load config
   useEffect(() => {
@@ -134,7 +134,7 @@ export default function Dashboard() {
             <SummaryCards summary={results.summary} />
 
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-              <TrendChart data={results.trend} />
+              <TrendChart data={results.trend} monthlyData={results.trend_monthly} />
               <ImportPieChart
                 top5={results.summary.top5_countries}
                 totalImport={results.summary.total_import}

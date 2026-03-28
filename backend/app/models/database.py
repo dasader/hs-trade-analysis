@@ -64,8 +64,30 @@ class TradeDB:
         conn.commit()
         conn.close()
 
-    def has_cached_data(self, hs_code: str, year: int, max_age_days: int = 30) -> bool:
-        cutoff = (datetime.now() - timedelta(days=max_age_days)).isoformat()
+    def has_cached_data(self, hs_code: str, year: int) -> bool:
+        now = datetime.now()
+        current_year = now.year
+
+        if year < current_year:
+            # 과거 연도: 캐시가 있으면 항상 유효
+            rows = self.execute(
+                """SELECT 1 FROM trade_data
+                   WHERE hs_code = ? AND year_month LIKE ?
+                   LIMIT 1""",
+                (hs_code, f"{year}.%"),
+            )
+            return len(rows) > 0
+
+        # 현재 연도: 매월 15일 이후에 새 데이터가 발표됨
+        # → 이번 달 15일 이후에 수집된 데이터만 유효
+        if now.day >= 15:
+            cutoff = now.replace(day=15, hour=0, minute=0, second=0, microsecond=0).isoformat()
+        else:
+            # 15일 이전이면 지난달 15일 이후 수집 데이터가 유효
+            first_of_month = now.replace(day=1)
+            last_month = first_of_month - timedelta(days=1)
+            cutoff = last_month.replace(day=15, hour=0, minute=0, second=0, microsecond=0).isoformat()
+
         rows = self.execute(
             """SELECT 1 FROM trade_data
                WHERE hs_code = ? AND year_month LIKE ? AND collected_at > ?
