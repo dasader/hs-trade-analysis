@@ -18,4 +18,4 @@ RISK_CV_THRESHOLDS = [float(x) for x in os.environ.get("RISK_CV_THRESHOLDS", "0.
 RISK_DIVERSITY_COUNTRY_THRESHOLDS = [float(x) for x in os.environ.get("RISK_DIVERSITY_COUNTRY_THRESHOLDS", "5,10,15").split(",")]
 RISK_DIVERSITY_CONTINENT_THRESHOLDS = [float(x) for x in os.environ.get("RISK_DIVERSITY_CONTINENT_THRESHOLDS", "2,3,4").split(",")]
 RISK_DIVERSITY_REMAINING_THRESHOLDS = [float(x) for x in os.environ.get("RISK_DIVERSITY_REMAINING_THRESHOLDS", "10,25,40").split(",")]
-RISK_WEIGHTS = [float(x) for x in os.environ.get("RISK_WEIGHTS", "30,25,25,20").split(",")]
+RISK_WEIGHTS = [float(x) for x in os.environ.get("RISK_WEIGHTS", "30,25,25,0").split(",")]
