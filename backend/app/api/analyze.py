@@ -1,11 +1,10 @@
 import asyncio
 
-from fastapi import APIRouter, HTTPException, Request
+from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel, field_validator
 
 from app.config import MAX_HS_CODES, MAX_YEAR_RANGE
 from app.deps import db, country_groups, customs_client
-from app.limiter import limiter
 from app.services.analyzer import analyze_trade_data
 
 router = APIRouter()
@@ -41,8 +40,7 @@ class AnalyzeRequest(BaseModel):
 
 
 @router.post("/analyze")
-@limiter.limit("10/minute;200/hour")
-async def analyze(request: Request, req: AnalyzeRequest):
+async def analyze(req: AnalyzeRequest):
     # 1. Check cache misses
     to_fetch = []
     for hs_code in req.hs_codes:

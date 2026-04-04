@@ -1,12 +1,11 @@
 import io
 from urllib.parse import quote
-from fastapi import APIRouter, Request
+from fastapi import APIRouter
 from fastapi.responses import StreamingResponse
 from openpyxl import Workbook
 from openpyxl.utils import get_column_letter
 
 from app.deps import db, country_groups
-from app.limiter import limiter
 from app.services.analyzer import analyze_trade_data
 from app.api.analyze import AnalyzeRequest
 
@@ -44,8 +43,7 @@ def _write_trend_sheet(ws, trend: list[dict]):
 
 
 @router.post("/export")
-@limiter.limit("10/minute;200/hour")
-async def export_excel(request: Request, req: AnalyzeRequest):
+async def export_excel(req: AnalyzeRequest):
     rows = db.get_trade_data(req.hs_codes, req.start_year, req.end_year)
     result = analyze_trade_data(rows, country_groups)
 
