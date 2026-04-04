@@ -1,8 +1,11 @@
-from fastapi import APIRouter, HTTPException
+import asyncio
+
+from fastapi import APIRouter, HTTPException, Request
 from pydantic import BaseModel, field_validator
 
 from app.config import MAX_HS_CODES, MAX_YEAR_RANGE
 from app.deps import db, country_groups, customs_client
+from app.limiter import limiter
 from app.services.analyzer import analyze_trade_data
 
 router = APIRouter()
@@ -38,7 +41,8 @@ class AnalyzeRequest(BaseModel):
 
 
 @router.post("/analyze")
-async def analyze(req: AnalyzeRequest):
+@limiter.limit("10/minute;200/hour")
+async def analyze(request: Request, req: AnalyzeRequest):
     # 1. Check cache misses
     to_fetch = []
     for hs_code in req.hs_codes:
@@ -48,15 +52,27 @@ async def analyze(req: AnalyzeRequest):
                     db.delete_cached_data(hs_code, year)
                 to_fetch.append((hs_code, year))
 
-    # 2. Fetch cache misses from API
+    # 2. Fetch cache misses from API (concurrent)
     errors = []
-    for hs_code, year in to_fetch:
-        try:
-            records = await customs_client.fetch(hs_code, year)
-            if records:
-                db.upsert_trade_data(records)
-        except Exception as e:
-            errors.append({"hs_code": hs_code, "year": year, "error": str(e)})
+    if to_fetch:
+        async def _fetch_one(hs_code: str, year: int):
+            try:
+                records = await customs_client.fetch(hs_code, year)
+                return (hs_code, year, records)
+            except Exception as e:
+                return (hs_code, year, e)
+
+        results = await asyncio.gather(*[_fetch_one(hs, yr) for hs, yr in to_fetch])
+
+        all_records = []
+        for hs_code, year, result in results:
+            if isinstance(result, Exception):
+                errors.append({"hs_code": hs_code, "year": year, "error": str(result)})
+            elif result:
+                all_records.extend(result)
+
+        if all_records:
+            db.upsert_trade_data(all_records)
 
     # 3. Query DB + analyze
     rows = db.get_trade_data(req.hs_codes, req.start_year, req.end_year)

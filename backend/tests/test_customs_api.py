@@ -78,11 +78,15 @@ async def test_parse_error_response():
 @pytest.mark.asyncio
 async def test_fetch_calls_api_with_correct_params():
     client = CustomsAPIClient(api_key="testkey123")
+    await client.start()
 
     mock_response = AsyncMock()
     mock_response.text = SAMPLE_XML
     mock_response.raise_for_status = lambda: None
 
-    with patch("httpx.AsyncClient.get", return_value=mock_response) as mock_get:
-        records = await client.fetch("0202", 2024)
-        assert len(records) == 1
+    try:
+        with patch.object(client._client, "get", return_value=mock_response):
+            records = await client.fetch("0202", 2024)
+            assert len(records) == 1
+    finally:
+        await client.close()
