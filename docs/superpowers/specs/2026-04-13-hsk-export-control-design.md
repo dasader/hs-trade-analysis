@@ -144,7 +144,7 @@ export interface ExportControl {
 
 | 상태 | 배경 | 테두리 | 텍스트 | 강조 |
 |------|------|--------|--------|------|
-| 통제 (경고) | `var(--color-surface)` | `var(--color-accent)` (#b91c1c) 1px | `var(--color-ink)` | 좌측 4px accent 바 또는 아이콘 accent |
+| 통제 (경고) | `var(--color-surface)` | `var(--color-accent)` (#b91c1c) 1px | `var(--color-ink)` | 좌측 4px accent 세로 바 |
 | 비통제 | `var(--color-surface)` | `var(--color-border)` | `var(--color-muted)` | 작은 `●` faint |
 | note | `var(--color-paper)` | `var(--color-border)` | `var(--color-muted)` | — |
 
