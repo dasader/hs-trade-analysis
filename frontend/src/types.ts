@@ -68,6 +68,7 @@ export interface HsCodeResult {
   trend: TrendItem[];
   trend_monthly: TrendMonthlyItem[];
   countries: CountryData[];
+  export_control?: ExportControl;
 }
 
 export interface AnalysisResult extends HsCodeResult {
@@ -77,6 +78,7 @@ export interface AnalysisResult extends HsCodeResult {
     blocs: string[];
   };
   errors?: { hs_code: string; year: number; error: string }[];
+  export_control?: ExportControl;
 }
 
 export interface AnalyzeRequest {
@@ -84,4 +86,18 @@ export interface AnalyzeRequest {
   start_year: number;
   end_year: number;
   force_refresh?: boolean;
+}
+
+export interface ExportControlCategory {
+  code: string;
+  name: string;
+}
+
+export interface ExportControl {
+  is_controlled: boolean;
+  controls: string[];
+  categories: ExportControlCategory[];
+  note: string | null;
+  controlled_count?: number;
+  total_count?: number;
 }
