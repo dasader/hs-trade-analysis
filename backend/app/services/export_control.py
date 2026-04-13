@@ -1,10 +1,13 @@
 from __future__ import annotations
 
+import logging
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Iterable
 
 import openpyxl
+
+_logger = logging.getLogger(__name__)
 
 CATEGORY_NAMES: dict[str, str] = {
     "0": "원자력전용품목",
@@ -58,7 +61,7 @@ def _normalize(code: str | None) -> str:
 def _parse_controls(raw: str | None) -> list[str]:
     if not raw:
         return []
-    return [p.strip() for p in str(raw).split(",") if p and p.strip()]
+    return [p.strip() for p in str(raw).split(",") if p.strip()]
 
 
 def _categories_from_controls(controls: Iterable[str]) -> list[CategoryInfo]:
@@ -78,25 +81,29 @@ class ExportControlService:
         try:
             self._load(xlsx_path)
         except Exception as exc:
-            import logging
-            logging.getLogger(__name__).warning(
+            _logger.warning(
                 "Failed to load export control xlsx at %s: %s", xlsx_path, exc
             )
 
     def _load(self, xlsx_path: Path) -> None:
         wb = openpyxl.load_workbook(xlsx_path, data_only=True, read_only=True)
-        ws = wb.active
-        for i, row in enumerate(ws.iter_rows(values_only=True)):
-            if i == 0:
-                continue
-            if not row:
-                continue
-            hsk = _normalize(str(row[0]) if row[0] is not None else "")
-            if len(hsk) != 10:
-                continue
-            controls = _parse_controls(row[3] if len(row) > 3 else None)
-            if controls:
-                self._map[hsk] = controls
+        try:
+            ws = wb.active
+            if ws is None:
+                raise ValueError("Workbook has no active sheet")
+            for i, row in enumerate(ws.iter_rows(values_only=True)):
+                if i == 0:
+                    continue
+                if not row:
+                    continue
+                hsk = _normalize(str(row[0]) if row[0] is not None else "")
+                if len(hsk) != 10:
+                    continue
+                controls = _parse_controls(row[3] if len(row) > 3 else None)
+                if controls:
+                    self._map[hsk] = controls
+        finally:
+            wb.close()
 
     def lookup(self, hs_code: str | None) -> ExportControlResult:
         code = _normalize(hs_code)
