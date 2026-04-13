@@ -1,6 +1,8 @@
 from collections import defaultdict
 from app.services.risk_analyzer import calculate_supply_chain_risk
 
+_EMPTY_EXPORT_CONTROL: dict = {"is_controlled": False, "controls": [], "categories": [], "note": None}
+
 
 def analyze_trade_data(rows: list[dict], country_groups, export_control_service=None) -> dict:
     """Analyze trade data rows and return structured result."""
@@ -99,7 +101,7 @@ def analyze_trade_data(rows: list[dict], country_groups, export_control_service=
     hs_codes = sorted(by_hs.keys())
     if len(hs_codes) > 1:
         for hs_code in hs_codes:
-            sub_result = analyze_trade_data(by_hs[hs_code], country_groups, export_control_service)
+            sub_result = analyze_trade_data(by_hs[hs_code], country_groups)  # no ec in recursion
             del sub_result["by_hs_code"]
             del sub_result["country_groups"]
             by_hs_code[hs_code] = sub_result
@@ -120,9 +122,9 @@ def analyze_trade_data(rows: list[dict], country_groups, export_control_service=
         elif len(hs_codes) == 1:
             ec_top = export_control_service.lookup(hs_codes[0]).to_dict()
         else:
-            ec_top = {"is_controlled": False, "controls": [], "categories": [], "note": None}
+            ec_top = _EMPTY_EXPORT_CONTROL
     else:
-        ec_top = {"is_controlled": False, "controls": [], "categories": [], "note": None}
+        ec_top = _EMPTY_EXPORT_CONTROL
 
     return {
         "summary": {

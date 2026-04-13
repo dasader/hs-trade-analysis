@@ -42,3 +42,23 @@ def test_analyze_multi_hs_adds_per_code_and_aggregate():
     assert result["by_hs_code"]["2504900000"]["export_control"]["is_controlled"] is True
     assert result["by_hs_code"]["9999999999"]["export_control"]["is_controlled"] is False
     assert result["by_hs_code"]["2604000000"]["export_control"]["is_controlled"] is True
+
+
+def test_analyze_without_service_returns_empty_export_control():
+    groups = CountryGroups(str(GROUPS_CSV))
+    result = analyze_trade_data([_row("2504900000")], groups)
+    assert result["export_control"] == {
+        "is_controlled": False,
+        "controls": [],
+        "categories": [],
+        "note": None,
+    }
+
+
+def test_analyze_empty_rows_with_service_returns_empty_export_control():
+    groups = CountryGroups(str(GROUPS_CSV))
+    ec = ExportControlService(XLSX)
+    result = analyze_trade_data([], groups, ec)
+    assert result["export_control"]["is_controlled"] is False
+    assert result["export_control"]["controls"] == []
+    assert result["export_control"]["categories"] == []
