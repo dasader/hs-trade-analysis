@@ -9,6 +9,7 @@ import GroupFilter from '../components/GroupFilter';
 import CountryTable from '../components/CountryTable';
 import DrilldownPanel from '../components/DrilldownPanel';
 import ExportButton from '../components/ExportButton';
+import ExportControlBanner from '../components/ExportControlBanner';
 
 const CURRENT_YEAR = new Date().getFullYear();
 
@@ -131,6 +132,7 @@ export default function Dashboard() {
         {/* Results */}
         {results && !loading && (
           <>
+            <ExportControlBanner control={results.export_control} />
             <SummaryCards summary={results.summary} />
 
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
