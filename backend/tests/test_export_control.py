@@ -52,3 +52,30 @@ def test_lookup_none_safe(service):
     r = service.lookup(None)
     assert r.is_controlled is False
     assert r.note == "10자리 HSK 코드 필요"
+
+
+def test_aggregate_counts_controlled_and_merges_unique(service):
+    agg = service.aggregate(["2504900000", "9999999999", "2604000000"])
+    assert agg.total_count == 3
+    assert agg.controlled_count == 2
+    assert agg.is_controlled is True
+    assert len(agg.controls) == len(set(agg.controls))  # dedup
+    # category codes must be unique and sorted
+    codes = [c.code for c in agg.categories]
+    assert codes == sorted(set(codes))
+
+
+def test_aggregate_all_short_returns_note(service):
+    agg = service.aggregate(["250490", "260400"])
+    assert agg.is_controlled is False
+    assert agg.controlled_count == 0
+    assert agg.total_count == 2
+    assert agg.note == "10자리 HSK 코드 필요"
+
+
+def test_aggregate_empty_list(service):
+    agg = service.aggregate([])
+    assert agg.is_controlled is False
+    assert agg.controlled_count == 0
+    assert agg.total_count == 0
+    assert agg.note is None
