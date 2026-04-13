@@ -4,7 +4,7 @@ from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel, field_validator
 
 from app.config import MAX_HS_CODES, MAX_YEAR_RANGE
-from app.deps import db, country_groups, customs_client
+from app.deps import db, country_groups, customs_client, export_control_service
 from app.services.analyzer import analyze_trade_data
 
 router = APIRouter()
@@ -81,7 +81,7 @@ async def analyze(req: AnalyzeRequest):
             "errors": errors,
         })
 
-    result = analyze_trade_data(rows, country_groups)
+    result = analyze_trade_data(rows, country_groups, export_control_service)
     if errors:
         result["errors"] = errors
 
