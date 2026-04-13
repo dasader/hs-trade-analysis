@@ -2,7 +2,7 @@ from collections import defaultdict
 from app.services.risk_analyzer import calculate_supply_chain_risk
 
 
-def analyze_trade_data(rows: list[dict], country_groups) -> dict:
+def analyze_trade_data(rows: list[dict], country_groups, export_control_service=None) -> dict:
     """Analyze trade data rows and return structured result."""
     country_agg = defaultdict(lambda: {
         "export_amount": 0, "import_amount": 0,
@@ -99,7 +99,7 @@ def analyze_trade_data(rows: list[dict], country_groups) -> dict:
     hs_codes = sorted(by_hs.keys())
     if len(hs_codes) > 1:
         for hs_code in hs_codes:
-            sub_result = analyze_trade_data(by_hs[hs_code], country_groups)
+            sub_result = analyze_trade_data(by_hs[hs_code], country_groups, export_control_service)
             del sub_result["by_hs_code"]
             del sub_result["country_groups"]
             by_hs_code[hs_code] = sub_result
@@ -109,6 +109,20 @@ def analyze_trade_data(rows: list[dict], country_groups) -> dict:
 
     # Calculate supply chain risk
     supply_chain_risk = calculate_supply_chain_risk(countries, monthly_import_totals)
+
+    if export_control_service is not None:
+        if len(hs_codes) > 1:
+            ec_top = export_control_service.aggregate(hs_codes).to_dict()
+            for hs_code in hs_codes:
+                by_hs_code[hs_code]["export_control"] = (
+                    export_control_service.lookup(hs_code).to_dict()
+                )
+        elif len(hs_codes) == 1:
+            ec_top = export_control_service.lookup(hs_codes[0]).to_dict()
+        else:
+            ec_top = {"is_controlled": False, "controls": [], "categories": [], "note": None}
+    else:
+        ec_top = {"is_controlled": False, "controls": [], "categories": [], "note": None}
 
     return {
         "summary": {
@@ -131,4 +145,5 @@ def analyze_trade_data(rows: list[dict], country_groups) -> dict:
             "continents": country_groups.list_continents(),
             "blocs": country_groups.list_blocs(),
         },
+        "export_control": ec_top,
     }
