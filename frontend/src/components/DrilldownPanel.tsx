@@ -10,6 +10,8 @@ import {
 } from 'recharts';
 import type { HsCodeResult } from '../types';
 import { formatCurrency, formatPercent } from '../utils/format';
+import ExportControlBanner from './ExportControlBanner';
+import ExportControlChip from './ExportControlChip';
 
 interface DrilldownPanelProps {
   byHsCode: Record<string, HsCodeResult>;
@@ -51,6 +53,7 @@ export default function DrilldownPanel({ byHsCode }: DrilldownPanelProps) {
                 <span className="px-2.5 py-1 text-xs font-mono font-bold bg-[var(--color-paper)] text-[var(--color-ink)] border border-[var(--color-border)]">
                   {code}
                 </span>
+                <ExportControlChip control={result.export_control} />
                 <span className="text-sm text-[var(--color-muted)]">
                   수출 {formatCurrency(result.summary.total_export)} / 수입 {formatCurrency(result.summary.total_import)}
                 </span>
@@ -68,8 +71,11 @@ export default function DrilldownPanel({ byHsCode }: DrilldownPanelProps) {
 
             {isOpen && (
               <div className="px-5 pb-5 space-y-4 border-t border-[var(--color-border)]">
+                <div className="mt-4">
+                  <ExportControlBanner control={result.export_control} />
+                </div>
                 {/* Mini summary */}
-                <div className="grid grid-cols-2 sm:grid-cols-4 gap-px bg-[var(--color-border)] mt-4">
+                <div className="grid grid-cols-2 sm:grid-cols-4 gap-px bg-[var(--color-border)]">
                   <MiniStat label="수출액" value={formatCurrency(result.summary.total_export)} />
                   <MiniStat label="수입액" value={formatCurrency(result.summary.total_import)} />
                   <MiniStat label="무역수지" value={formatCurrency(result.summary.balance)} />
