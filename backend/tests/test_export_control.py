@@ -26,3 +26,29 @@ def test_lookup_hit_parses_categories_sorted_unique(service):
     names = {c.code: c.name for c in result.categories}
     assert names["0"] == "원자력전용품목"
     assert names["1"] == "특수재료 및 관련장비"
+
+
+def test_lookup_10digit_not_in_map_returns_false(service):
+    r = service.lookup("9999999999")
+    assert r.is_controlled is False
+    assert r.controls == []
+    assert r.categories == []
+    assert r.note is None
+
+
+@pytest.mark.parametrize("code", ["", "25", "250490", "250490000"])
+def test_lookup_short_code_returns_note(service, code):
+    r = service.lookup(code)
+    assert r.is_controlled is False
+    assert r.note == "10자리 HSK 코드 필요"
+
+
+def test_lookup_non_digit_input_is_normalized(service):
+    r = service.lookup("2504-900-000")
+    assert r.is_controlled is True
+
+
+def test_lookup_none_safe(service):
+    r = service.lookup(None)
+    assert r.is_controlled is False
+    assert r.note == "10자리 HSK 코드 필요"
