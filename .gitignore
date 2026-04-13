@@ -28,6 +28,10 @@ npm-debug.log*
 
 # Generated
 *.xlsx
+!backend/app/data/*.xlsx
+
+# Worktrees
+.worktrees/
 
 # OS
 .DS_Store
