@@ -85,30 +85,26 @@ class CustomsAPIClient:
                 if attempt < API_MAX_RETRIES:
                     await asyncio.sleep(API_RETRY_DELAY)
 
-        raise last_error
+        raise last_error if last_error else RuntimeError("fetch 실패: 재시도 없음")
 
-    async def fetch_multiple(
-        self, hs_codes: list[str], start_year: int, end_year: int
+    async def fetch_pairs(
+        self, pairs: list[tuple[str, int]]
     ) -> tuple[list[dict], list[dict]]:
-        """Returns (all_records, errors) where errors is list of {hs_code, year, error}."""
+        """Fetch the given (hs_code, year) pairs concurrently.
+
+        Returns (all_records, errors) where errors is list of {hs_code, year, error}.
+        """
 
         async def _fetch_one(hs_code: str, year: int):
             try:
-                records = await self.fetch(hs_code, year)
-                return (hs_code, year, records, None)
+                return (hs_code, year, await self.fetch(hs_code, year), None)
             except Exception as e:
                 return (hs_code, year, None, str(e))
 
-        tasks = [
-            _fetch_one(hs_code, year)
-            for hs_code in hs_codes
-            for year in range(start_year, end_year + 1)
-        ]
+        results = await asyncio.gather(*[_fetch_one(hs, yr) for hs, yr in pairs])
 
-        results = await asyncio.gather(*tasks)
-
-        all_records = []
-        errors = []
+        all_records: list[dict] = []
+        errors: list[dict] = []
         for hs_code, year, records, error in results:
             if error:
                 errors.append({"hs_code": hs_code, "year": year, "error": error})

@@ -13,6 +13,12 @@ from app.config import (
 GRADES = ["안전", "양호", "주의", "위험"]
 
 
+def _grade_from_score(score: float) -> str:
+    """Map a 0-100 risk score onto a grade label (every 25 points = one tier)."""
+    idx = 0 if score < 25 else (1 if score < 50 else (2 if score < 75 else 3))
+    return GRADES[idx]
+
+
 def _grade_from_thresholds(value: float, thresholds: list[float], higher_is_worse: bool = True) -> tuple[str, float]:
     """Return (grade, score 0-100) for a value given 3 thresholds.
 
@@ -112,8 +118,7 @@ def _calc_diversity(countries: list[dict]) -> dict:
     score = country_score * 0.4 + continent_score * 0.3 + remaining_score * 0.3
     score = round(score, 1)
 
-    grade_idx = 0 if score < 25 else (1 if score < 50 else (2 if score < 75 else 3))
-    grade = GRADES[grade_idx]
+    grade = _grade_from_score(score)
 
     description = f"{country_count}개국 {continent_count}대륙에서 수입, Top3 제외 {remaining_ratio}% 잔여"
 
@@ -157,17 +162,12 @@ def calculate_supply_chain_risk(countries: list[dict], monthly_imports: list[flo
 
     w = RISK_WEIGHTS
     total_weight = sum(w)
-    overall_score = round(
-        (hhi["score"] * w[0] + top1["score"] * w[1] + volatility["score"] * w[2] + diversity["score"] * w[3])
-        / total_weight,
-        1,
-    )
-
-    grade_idx = 0 if overall_score < 25 else (1 if overall_score < 50 else (2 if overall_score < 75 else 3))
+    weighted = hhi["score"] * w[0] + top1["score"] * w[1] + volatility["score"] * w[2] + diversity["score"] * w[3]
+    overall_score = round(weighted / total_weight, 1) if total_weight else 0.0
 
     return {
         "overall_score": overall_score,
-        "overall_grade": GRADES[grade_idx],
+        "overall_grade": _grade_from_score(overall_score),
         "indicators": {
             "hhi": hhi,
             "top1_dependency": top1,

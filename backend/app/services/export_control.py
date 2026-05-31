@@ -122,13 +122,16 @@ class ExportControlService:
         )
 
     def aggregate(self, hs_codes: list[str]) -> ExportControlResult:
-        total = len(hs_codes)
+        return self.aggregate_results([self.lookup(code) for code in hs_codes])
+
+    def aggregate_results(self, results: list[ExportControlResult]) -> ExportControlResult:
+        """Merge already-computed per-code lookups (avoids re-looking up each code)."""
+        total = len(results)
         merged_controls: list[str] = []
         seen_ctrl: set[str] = set()
         controlled_count = 0
         any_short = False
-        for code in hs_codes:
-            r = self.lookup(code)
+        for r in results:
             if r.note:
                 any_short = True
             if r.is_controlled:

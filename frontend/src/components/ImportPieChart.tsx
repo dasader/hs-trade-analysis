@@ -6,8 +6,10 @@ import {
   Legend,
   ResponsiveContainer,
 } from 'recharts';
+import { useMemo } from 'react';
 import type { Top5Country } from '../types';
 import { formatCurrency, formatPercent } from '../utils/format';
+import { TOOLTIP_CONTENT_STYLE } from '../utils/chart';
 
 interface ImportPieChartProps {
   top5: Top5Country[];
@@ -23,20 +25,15 @@ interface PieEntry {
 }
 
 export default function ImportPieChart({ top5, totalImport }: ImportPieChartProps) {
-  const top5Total = top5.reduce((sum, c) => sum + c.import_amount, 0);
-  const etcAmount = totalImport - top5Total;
-  const etcRatio = totalImport > 0 ? (etcAmount / totalImport) * 100 : 0;
-
-  const chartData: PieEntry[] = [
-    ...top5.map((c) => ({
-      name: c.name,
-      value: c.import_amount,
-      ratio: c.ratio,
-    })),
-    ...(etcAmount > 0
-      ? [{ name: '기타', value: etcAmount, ratio: etcRatio }]
-      : []),
-  ];
+  const chartData: PieEntry[] = useMemo(() => {
+    const top5Total = top5.reduce((sum, c) => sum + c.import_amount, 0);
+    const etcAmount = totalImport - top5Total;
+    const etcRatio = totalImport > 0 ? (etcAmount / totalImport) * 100 : 0;
+    return [
+      ...top5.map((c) => ({ name: c.name, value: c.import_amount, ratio: c.ratio })),
+      ...(etcAmount > 0 ? [{ name: '기타', value: etcAmount, ratio: etcRatio }] : []),
+    ];
+  }, [top5, totalImport]);
 
   return (
     <div className="bg-[var(--color-surface)] border border-[var(--color-border)] p-6">
@@ -66,13 +63,7 @@ export default function ImportPieChart({ top5, totalImport }: ImportPieChartProp
                 `${formatCurrency(Number(value))} (${formatPercent(props.payload.ratio)})`,
                 props.payload.name,
               ]) as any}
-              contentStyle={{
-                borderRadius: '0',
-                border: '1px solid var(--color-border)',
-                boxShadow: '0 2px 8px rgba(0,0,0,0.06)',
-                fontSize: '12px',
-                fontFamily: 'var(--font-mono)',
-              }}
+              contentStyle={TOOLTIP_CONTENT_STYLE}
             />
             <Legend
               wrapperStyle={{ fontSize: '11px', paddingTop: '8px' }}

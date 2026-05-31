@@ -1,10 +1,17 @@
 from collections import defaultdict
 from app.services.risk_analyzer import calculate_supply_chain_risk
 
-_EMPTY_EXPORT_CONTROL: dict = {"is_controlled": False, "controls": [], "categories": [], "note": None}
+
+def _empty_export_control() -> dict:
+    return {"is_controlled": False, "controls": [], "categories": [], "note": None}
 
 
-def analyze_trade_data(rows: list[dict], country_groups, export_control_service=None) -> dict:
+def analyze_trade_data(
+    rows: list[dict],
+    country_groups,
+    export_control_service=None,
+    include_country_groups: bool = True,
+) -> dict:
     """Analyze trade data rows and return structured result."""
     country_agg = defaultdict(lambda: {
         "export_amount": 0, "import_amount": 0,
@@ -100,33 +107,30 @@ def analyze_trade_data(rows: list[dict], country_groups, export_control_service=
     by_hs_code = {}
     hs_codes = sorted(by_hs.keys())
     if len(hs_codes) > 1:
+        # Recurse for per-code drilldowns; export control is injected below from a
+        # single shared lookup, and country_groups would only be discarded here.
         for hs_code in hs_codes:
-            sub_result = analyze_trade_data(by_hs[hs_code], country_groups)  # no ec in recursion
+            sub_result = analyze_trade_data(
+                by_hs[hs_code], country_groups, include_country_groups=False
+            )
             del sub_result["by_hs_code"]
-            del sub_result["country_groups"]
             by_hs_code[hs_code] = sub_result
 
-    # Build monthly import totals for volatility calculation
-    monthly_import_totals = [month_agg[ym]["import"] for ym in sorted(month_agg.keys())]
+    # trend_monthly is already sorted by year_month, so reuse its import series.
+    monthly_import_totals = [t["import"] for t in trend_monthly]
 
-    # Calculate supply chain risk
     supply_chain_risk = calculate_supply_chain_risk(countries, monthly_import_totals)
 
-    if export_control_service is not None:
-        if len(hs_codes) > 1:
-            ec_top = export_control_service.aggregate(hs_codes).to_dict()
-            for hs_code in hs_codes:
-                by_hs_code[hs_code]["export_control"] = (
-                    export_control_service.lookup(hs_code).to_dict()
-                )
-        elif len(hs_codes) == 1:
-            ec_top = export_control_service.lookup(hs_codes[0]).to_dict()
-        else:
-            ec_top = _EMPTY_EXPORT_CONTROL
-    else:
-        ec_top = _EMPTY_EXPORT_CONTROL
+    ec_top = _empty_export_control()
+    if export_control_service is not None and len(hs_codes) > 1:
+        ec_results = [export_control_service.lookup(hs) for hs in hs_codes]
+        ec_top = export_control_service.aggregate_results(ec_results).to_dict()
+        for hs_code, ec in zip(hs_codes, ec_results):
+            by_hs_code[hs_code]["export_control"] = ec.to_dict()
+    elif export_control_service is not None and len(hs_codes) == 1:
+        ec_top = export_control_service.lookup(hs_codes[0]).to_dict()
 
-    return {
+    result = {
         "summary": {
             "total_export": total_export,
             "total_import": total_import,
@@ -143,9 +147,11 @@ def analyze_trade_data(rows: list[dict], country_groups, export_control_service=
         "trend_monthly": trend_monthly,
         "countries": countries,
         "by_hs_code": by_hs_code,
-        "country_groups": {
-            "continents": country_groups.list_continents(),
-            "blocs": country_groups.list_blocs(),
-        },
         "export_control": ec_top,
     }
+    if include_country_groups:
+        result["country_groups"] = {
+            "continents": country_groups.list_continents(),
+            "blocs": country_groups.list_blocs(),
+        }
+    return result

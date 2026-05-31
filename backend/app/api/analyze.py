@@ -1,5 +1,3 @@
-import asyncio
-
 from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel, field_validator
 
@@ -41,34 +39,20 @@ class AnalyzeRequest(BaseModel):
 
 @router.post("/analyze")
 async def analyze(req: AnalyzeRequest):
-    # 1. Check cache misses
-    to_fetch = []
-    for hs_code in req.hs_codes:
-        for year in range(req.start_year, req.end_year + 1):
-            if req.force_refresh or not db.has_cached_data(hs_code, year):
-                if req.force_refresh:
-                    db.delete_cached_data(hs_code, year)
-                to_fetch.append((hs_code, year))
+    # 1. Check cache misses (one batched freshness probe instead of per-pair queries)
+    years = list(range(req.start_year, req.end_year + 1))
+    all_pairs = [(hs, yr) for hs in req.hs_codes for yr in years]
+    if req.force_refresh:
+        db.delete_cached_pairs(all_pairs)
+        to_fetch = all_pairs
+    else:
+        fresh = db.fresh_cached_pairs(req.hs_codes, years)
+        to_fetch = [p for p in all_pairs if p not in fresh]
 
     # 2. Fetch cache misses from API (concurrent)
     errors = []
     if to_fetch:
-        async def _fetch_one(hs_code: str, year: int):
-            try:
-                records = await customs_client.fetch(hs_code, year)
-                return (hs_code, year, records)
-            except Exception as e:
-                return (hs_code, year, e)
-
-        results = await asyncio.gather(*[_fetch_one(hs, yr) for hs, yr in to_fetch])
-
-        all_records = []
-        for hs_code, year, result in results:
-            if isinstance(result, Exception):
-                errors.append({"hs_code": hs_code, "year": year, "error": str(result)})
-            elif result:
-                all_records.extend(result)
-
+        all_records, errors = await customs_client.fetch_pairs(to_fetch)
         if all_records:
             db.upsert_trade_data(all_records)
 

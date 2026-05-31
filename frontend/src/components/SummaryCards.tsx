@@ -1,18 +1,12 @@
 import { useState } from 'react';
 import type { Summary } from '../types';
 import { formatCurrency } from '../utils/format';
+import { gradeColor } from '../utils/risk';
 import RiskDetailPanel from './RiskDetailPanel';
 
 interface SummaryCardsProps {
   summary: Summary;
 }
-
-const GRADE_COLORS: Record<string, string> = {
-  '안전': 'var(--color-positive)',
-  '양호': '#2563eb',
-  '주의': '#d97706',
-  '위험': 'var(--color-accent)',
-};
 
 const staticCards = [
   { key: 'total_export' as const, label: '총 수출액', border: 'border-l-[var(--color-positive)]' },
@@ -23,7 +17,7 @@ const staticCards = [
 export default function SummaryCards({ summary }: SummaryCardsProps) {
   const [expanded, setExpanded] = useState(false);
   const risk = summary.supply_chain_risk;
-  const gradeColor = GRADE_COLORS[risk.overall_grade] ?? 'var(--color-faint)';
+  const overallColor = gradeColor(risk.overall_grade);
 
   return (
     <div>
@@ -46,7 +40,7 @@ export default function SummaryCards({ summary }: SummaryCardsProps) {
         {/* Risk score card */}
         <div
           className="bg-[var(--color-surface)] p-5 border-l-[3px] animate-fade-up cursor-pointer hover:bg-[var(--color-paper)] transition-colors"
-          style={{ borderLeftColor: gradeColor, animationDelay: '180ms' }}
+          style={{ borderLeftColor: overallColor, animationDelay: '180ms' }}
           onClick={() => setExpanded(!expanded)}
         >
           <p className="text-[11px] font-semibold tracking-wider text-[var(--color-faint)] uppercase mb-2">
@@ -56,7 +50,7 @@ export default function SummaryCards({ summary }: SummaryCardsProps) {
             <span className="text-2xl font-extrabold tracking-tight text-[var(--color-ink)] font-display tabular-nums">
               {risk.overall_score}
             </span>
-            <span className="text-xs font-bold" style={{ color: gradeColor }}>
+            <span className="text-xs font-bold" style={{ color: overallColor }}>
               {risk.overall_grade}
             </span>
           </div>

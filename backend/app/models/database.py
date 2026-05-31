@@ -64,37 +64,53 @@ class TradeDB:
         conn.commit()
         conn.close()
 
-    def has_cached_data(self, hs_code: str, year: int) -> bool:
-        now = datetime.now()
-        current_year = now.year
-
-        if year < current_year:
-            # 과거 연도: 캐시가 있으면 항상 유효
-            rows = self.execute(
-                """SELECT 1 FROM trade_data
-                   WHERE hs_code = ? AND year_month LIKE ?
-                   LIMIT 1""",
-                (hs_code, f"{year}.%"),
-            )
-            return len(rows) > 0
-
-        # 현재 연도: 매월 15일 이후에 새 데이터가 발표됨
-        # → 이번 달 15일 이후에 수집된 데이터만 유효
+    def _current_year_cutoff(self, now: datetime) -> str:
+        """ISO cutoff: data is fresh only if collected on/after the latest 15th."""
         if now.day >= 15:
-            cutoff = now.replace(day=15, hour=0, minute=0, second=0, microsecond=0).isoformat()
+            anchor = now.replace(day=15, hour=0, minute=0, second=0, microsecond=0)
         else:
-            # 15일 이전이면 지난달 15일 이후 수집 데이터가 유효
-            first_of_month = now.replace(day=1)
-            last_month = first_of_month - timedelta(days=1)
-            cutoff = last_month.replace(day=15, hour=0, minute=0, second=0, microsecond=0).isoformat()
+            last_month = now.replace(day=1) - timedelta(days=1)
+            anchor = last_month.replace(day=15, hour=0, minute=0, second=0, microsecond=0)
+        return anchor.isoformat()
 
+    def fresh_cached_pairs(
+        self, hs_codes: list[str], years: list[int]
+    ) -> set[tuple[str, int]]:
+        """Return the (hs_code, year) pairs that have valid cached data, in one query.
+
+        Past years are valid if any cached row exists; the current year is valid
+        only if collected after the cutoff (mirrors has_cached_data).
+        """
+        if not hs_codes or not years:
+            return set()
+        now = datetime.now()
+        hs_ph = ",".join("?" for _ in hs_codes)
+        yr_ph = ",".join("?" for _ in years)
         rows = self.execute(
-            """SELECT 1 FROM trade_data
-               WHERE hs_code = ? AND year_month LIKE ? AND collected_at > ?
-               LIMIT 1""",
-            (hs_code, f"{year}.%", cutoff),
+            f"""SELECT DISTINCT hs_code, substr(year_month, 1, 4) AS yr
+                FROM trade_data
+                WHERE hs_code IN ({hs_ph})
+                  AND substr(year_month, 1, 4) IN ({yr_ph})
+                  AND (CAST(substr(year_month, 1, 4) AS INTEGER) < ? OR collected_at > ?)""",
+            tuple(hs_codes) + tuple(str(y) for y in years)
+            + (now.year, self._current_year_cutoff(now)),
         )
-        return len(rows) > 0
+        return {(r["hs_code"], int(r["yr"])) for r in rows}
+
+    def delete_cached_pairs(self, pairs: list[tuple[str, int]]):
+        if not pairs:
+            return
+        conn = self._get_conn()
+        conn.executemany(
+            "DELETE FROM trade_data WHERE hs_code = ? AND year_month LIKE ?",
+            [(hs, f"{yr}.%") for hs, yr in pairs],
+        )
+        conn.commit()
+        conn.close()
+
+    def has_cached_data(self, hs_code: str, year: int) -> bool:
+        # 과거 연도는 캐시가 있으면 유효, 현재 연도는 15일 발표 주기 이후 수집분만 유효.
+        return (hs_code, year) in self.fresh_cached_pairs([hs_code], [year])
 
     def get_trade_data(self, hs_codes: list[str], start_year: int, end_year: int) -> list[dict]:
         placeholders = ",".join("?" for _ in hs_codes)
@@ -114,10 +130,4 @@ class TradeDB:
         return rows
 
     def delete_cached_data(self, hs_code: str, year: int):
-        conn = self._get_conn()
-        conn.execute(
-            "DELETE FROM trade_data WHERE hs_code = ? AND year_month LIKE ?",
-            (hs_code, f"{year}.%"),
-        )
-        conn.commit()
-        conn.close()
+        self.delete_cached_pairs([(hs_code, year)])

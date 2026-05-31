@@ -8,7 +8,7 @@ def country_groups():
     return CountryGroups(csv_path)
 
 def test_load_returns_data(country_groups):
-    assert len(country_groups.countries) > 0
+    assert len(country_groups.list_continents()) > 0
 
 def test_get_continent_for_known_country(country_groups):
     continent = country_groups.get_continent("US")

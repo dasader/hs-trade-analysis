@@ -9,26 +9,17 @@ export default function ExportControlBanner({ control }: Props) {
 
   const { is_controlled, controls, categories, note, controlled_count, total_count } = control;
 
-  if (!is_controlled && note) {
-    return (
-      <div className="bg-[var(--color-paper)] border border-[var(--color-border)] px-5 py-3 flex items-center gap-3">
-        <span className="w-1.5 h-1.5 rounded-full bg-[var(--color-faint)]" aria-hidden />
-        <span className="text-xs font-bold tracking-wide uppercase font-display text-[var(--color-muted)]">
-          수출통제
-        </span>
-        <span className="text-sm text-[var(--color-muted)]">10자리 HSK 코드 입력 시 확인 가능</span>
-      </div>
-    );
-  }
-
   if (!is_controlled) {
+    const bgClass = note ? 'bg-[var(--color-paper)]' : 'bg-[var(--color-surface)]';
+    const titleClass = note ? 'text-[var(--color-muted)]' : 'text-[var(--color-ink)]';
+    const message = note ? '10자리 HSK 코드 입력 시 확인 가능' : '해당 없음';
     return (
-      <div className="bg-[var(--color-surface)] border border-[var(--color-border)] px-5 py-3 flex items-center gap-3">
+      <div className={`${bgClass} border border-[var(--color-border)] px-5 py-3 flex items-center gap-3`}>
         <span className="w-1.5 h-1.5 rounded-full bg-[var(--color-faint)]" aria-hidden />
-        <span className="text-xs font-bold tracking-wide uppercase font-display text-[var(--color-ink)]">
+        <span className={`text-xs font-bold tracking-wide uppercase font-display ${titleClass}`}>
           수출통제
         </span>
-        <span className="text-sm text-[var(--color-muted)]">해당 없음</span>
+        <span className="text-sm text-[var(--color-muted)]">{message}</span>
       </div>
     );
   }

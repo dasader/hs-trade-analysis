@@ -1,16 +1,10 @@
 import type { SupplyChainRisk } from '../types';
 import { formatNumber, formatPercent } from '../utils/format';
+import { gradeColor } from '../utils/risk';
 
 interface RiskDetailPanelProps {
   risk: SupplyChainRisk;
 }
-
-const GRADE_COLORS: Record<string, string> = {
-  '안전': '#166534',
-  '양호': '#2563eb',
-  '주의': '#d97706',
-  '위험': '#b91c1c',
-};
 
 function RiskCell({
   label,
@@ -25,7 +19,7 @@ function RiskCell({
   score: number;
   description: string;
 }) {
-  const color = GRADE_COLORS[grade] ?? '#a8a29e';
+  const color = gradeColor(grade);
 
   return (
     <div className="bg-[var(--color-paper)] border border-[var(--color-border)] p-4">

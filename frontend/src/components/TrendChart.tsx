@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import {
   LineChart,
   Line,
@@ -10,7 +10,7 @@ import {
   ResponsiveContainer,
 } from 'recharts';
 import type { TrendItem, TrendMonthlyItem } from '../types';
-import { formatCurrency } from '../utils/format';
+import { TOOLTIP_CONTENT_STYLE, currencyFormatter } from '../utils/chart';
 
 type TrendMode = 'monthly' | 'yearly';
 
@@ -19,8 +19,6 @@ interface TrendChartProps {
   monthlyData: TrendMonthlyItem[];
 }
 
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
-const tooltipFormatter = ((value: any) => formatCurrency(Number(value))) as any;
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 const yearlyLabelFormatter = ((label: any, payload: any[]) => {
   if (payload?.[0]?.payload?.month_count < 12) {
@@ -33,13 +31,12 @@ const monthlyLabelFormatter = ((label: any) => {
   const [y, m] = String(label).split('.');
   return `${y}년 ${parseInt(m)}월`;
 }) as any;
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
-const yAxisFormatter = ((value: any) => formatCurrency(Number(value))) as any;
 
 export default function TrendChart({ data, monthlyData }: TrendChartProps) {
   const [mode, setMode] = useState<TrendMode>('monthly');
 
-  const partialYears = data.filter((d) => d.month_count < 12);
+  const partialYears = useMemo(() => data.filter((d) => d.month_count < 12), [data]);
+  const yearMap = useMemo(() => new Map(data.map((d) => [d.year, d])), [data]);
   const isYearly = mode === 'yearly';
 
   return (
@@ -84,27 +81,21 @@ export default function TrendChart({ data, monthlyData }: TrendChartProps) {
                 axisLine={{ stroke: 'var(--color-border)' }}
                 tickLine={false}
                 tickFormatter={(year: number) => {
-                  const item = data.find((d) => d.year === year);
+                  const item = yearMap.get(year);
                   return item && item.month_count < 12 ? `${year}*` : `${year}`;
                 }}
               />
               <YAxis
-                tickFormatter={yAxisFormatter}
+                tickFormatter={currencyFormatter}
                 tick={{ fontSize: 10, fill: 'var(--color-faint)' }}
                 axisLine={false}
                 tickLine={false}
                 width={70}
               />
               <Tooltip
-                formatter={tooltipFormatter}
+                formatter={currencyFormatter}
                 labelFormatter={yearlyLabelFormatter}
-                contentStyle={{
-                  borderRadius: '0',
-                  border: '1px solid var(--color-border)',
-                  boxShadow: '0 2px 8px rgba(0,0,0,0.06)',
-                  fontSize: '12px',
-                  fontFamily: 'var(--font-mono)',
-                }}
+                contentStyle={TOOLTIP_CONTENT_STYLE}
               />
               <Legend wrapperStyle={{ fontSize: '11px', paddingTop: '12px' }} />
               <Line
@@ -141,22 +132,16 @@ export default function TrendChart({ data, monthlyData }: TrendChartProps) {
                 interval={monthlyData.length > 24 ? Math.floor(monthlyData.length / 12) - 1 : 'preserveStartEnd'}
               />
               <YAxis
-                tickFormatter={yAxisFormatter}
+                tickFormatter={currencyFormatter}
                 tick={{ fontSize: 10, fill: 'var(--color-faint)' }}
                 axisLine={false}
                 tickLine={false}
                 width={70}
               />
               <Tooltip
-                formatter={tooltipFormatter}
+                formatter={currencyFormatter}
                 labelFormatter={monthlyLabelFormatter}
-                contentStyle={{
-                  borderRadius: '0',
-                  border: '1px solid var(--color-border)',
-                  boxShadow: '0 2px 8px rgba(0,0,0,0.06)',
-                  fontSize: '12px',
-                  fontFamily: 'var(--font-mono)',
-                }}
+                contentStyle={TOOLTIP_CONTENT_STYLE}
               />
               <Legend wrapperStyle={{ fontSize: '11px', paddingTop: '12px' }} />
               <Line

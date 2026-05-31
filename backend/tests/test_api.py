@@ -50,10 +50,10 @@ def test_analyze_validates_year_range():
 @patch("app.api.analyze.customs_client")
 @patch("app.api.analyze.db")
 def test_analyze_returns_result(mock_db, mock_client):
-    mock_db.has_cached_data.return_value = False
+    mock_db.fresh_cached_pairs.return_value = set()
     mock_db.upsert_trade_data.return_value = None
     mock_db.get_trade_data.return_value = MOCK_RECORDS
-    mock_client.fetch = AsyncMock(return_value=MOCK_RECORDS)
+    mock_client.fetch_pairs = AsyncMock(return_value=(MOCK_RECORDS, []))
 
     resp = client.post("/api/analyze", json={
         "hs_codes": ["0202"], "start_year": 2024, "end_year": 2024

@@ -15,6 +15,8 @@ interface SearchPanelProps {
 const CURRENT_YEAR = new Date().getFullYear();
 const YEARS = Array.from({ length: 20 }, (_, i) => CURRENT_YEAR - i);
 
+const sanitizeCode = (raw: string) => raw.replace(/\s/g, '').replace(/,/g, '');
+
 export default function SearchPanel({
   hsCodes,
   startYear,
@@ -30,7 +32,7 @@ export default function SearchPanel({
 
   const addCode = useCallback(
     (raw: string) => {
-      const code = raw.replace(/\s/g, '').replace(/,/g, '');
+      const code = sanitizeCode(raw);
       if (!code) return;
       if (hsCodes.length >= maxHsCodes) return;
       if (hsCodes.includes(code)) return;
@@ -45,7 +47,7 @@ export default function SearchPanel({
       const newCodes: string[] = [];
       const existing = new Set(hsCodes);
       for (const raw of rawCodes) {
-        const code = raw.replace(/\s/g, '').replace(/,/g, '');
+        const code = sanitizeCode(raw);
         if (!code) continue;
         if (existing.has(code)) continue;
         if (hsCodes.length + newCodes.length >= maxHsCodes) break;

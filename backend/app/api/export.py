@@ -12,12 +12,16 @@ from app.api.analyze import AnalyzeRequest
 router = APIRouter()
 
 
+def _append_totals(ws, summary: dict):
+    ws.append(["총수출액 (USD)", summary["total_export"]])
+    ws.append(["총수입액 (USD)", summary["total_import"]])
+    ws.append(["무역수지 (USD)", summary["balance"]])
+
+
 def _write_summary_sheet(ws, result: dict):
     ws.title = "요약"
     s = result["summary"]
-    ws.append(["총수출액 (USD)", s["total_export"]])
-    ws.append(["총수입액 (USD)", s["total_import"]])
-    ws.append(["무역수지 (USD)", s["balance"]])
+    _append_totals(ws, s)
     ws.append(["수입 90% 누적 국가 수", s["cumulative_90_count"]])
     ws.append([])
     ws.append(["수입 상위 5개국"])
@@ -26,13 +30,17 @@ def _write_summary_sheet(ws, result: dict):
         ws.append([i, c["code"], c["name"], c["continent"], c["import_amount"], c["ratio"]])
 
 
-def _write_countries_sheet(ws, countries: list[dict]):
-    ws.title = "국가별 상세"
+def _append_country_rows(ws, countries: list[dict]):
     ws.append(["순위", "국가코드", "국가명", "대륙", "수입액 (USD)", "비중 (%)", "누적 (%)", "수출액 (USD)"])
     for i, c in enumerate(countries, 1):
         ws.append([i, c["code"], c["name"], c["continent"],
                    c["import_amount"], c["import_ratio"], c["cumulative_ratio"],
                    c["export_amount"]])
+
+
+def _write_countries_sheet(ws, countries: list[dict]):
+    ws.title = "국가별 상세"
+    _append_country_rows(ws, countries)
 
 
 def _write_trend_sheet(ws, trend: list[dict]):
@@ -58,15 +66,9 @@ async def export_excel(req: AnalyzeRequest):
 
     for hs_code, hs_data in result.get("by_hs_code", {}).items():
         ws = wb.create_sheet(title=f"HS {hs_code}")
-        ws.append(["총수출액 (USD)", hs_data["summary"]["total_export"]])
-        ws.append(["총수입액 (USD)", hs_data["summary"]["total_import"]])
-        ws.append(["무역수지 (USD)", hs_data["summary"]["balance"]])
+        _append_totals(ws, hs_data["summary"])
         ws.append([])
-        ws.append(["순위", "국가코드", "국가명", "대륙", "수입액 (USD)", "비중 (%)", "누적 (%)", "수출액 (USD)"])
-        for i, c in enumerate(hs_data["countries"], 1):
-            ws.append([i, c["code"], c["name"], c["continent"],
-                       c["import_amount"], c["import_ratio"], c["cumulative_ratio"],
-                       c["export_amount"]])
+        _append_country_rows(ws, hs_data["countries"])
 
     for ws in wb.worksheets:
         for col_idx in range(1, ws.max_column + 1):

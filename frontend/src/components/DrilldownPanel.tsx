@@ -10,6 +10,7 @@ import {
 } from 'recharts';
 import type { HsCodeResult } from '../types';
 import { formatCurrency, formatPercent } from '../utils/format';
+import { TOOLTIP_CONTENT_STYLE, currencyFormatter } from '../utils/chart';
 import ExportControlBanner from './ExportControlBanner';
 import ExportControlChip from './ExportControlChip';
 
@@ -17,10 +18,7 @@ interface DrilldownPanelProps {
   byHsCode: Record<string, HsCodeResult>;
 }
 
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
-const yAxisFormatter = ((value: any) => formatCurrency(Number(value))) as any;
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
-const tooltipFormatter = ((value: any) => formatCurrency(Number(value))) as any;
+const MINI_TOOLTIP_STYLE = { ...TOOLTIP_CONTENT_STYLE, fontSize: '11px' };
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 const labelFormatter = ((label: any) => `${label}년`) as any;
 
@@ -89,11 +87,11 @@ export default function DrilldownPanel({ byHsCode }: DrilldownPanelProps) {
                       <LineChart data={result.trend} margin={{ top: 8, right: 16, left: 8, bottom: 0 }}>
                         <CartesianGrid strokeDasharray="3 3" stroke="var(--color-border-light)" />
                         <XAxis dataKey="year" tick={{ fontSize: 10, fill: 'var(--color-faint)' }} axisLine={false} tickLine={false} />
-                        <YAxis tickFormatter={yAxisFormatter} tick={{ fontSize: 9, fill: 'var(--color-faint)' }} axisLine={false} tickLine={false} width={65} />
+                        <YAxis tickFormatter={currencyFormatter} tick={{ fontSize: 9, fill: 'var(--color-faint)' }} axisLine={false} tickLine={false} width={65} />
                         <Tooltip
-                          formatter={tooltipFormatter}
+                          formatter={currencyFormatter}
                           labelFormatter={labelFormatter}
-                          contentStyle={{ borderRadius: '0', border: '1px solid var(--color-border)', boxShadow: '0 2px 8px rgba(0,0,0,0.06)', fontSize: '11px' }}
+                          contentStyle={MINI_TOOLTIP_STYLE}
                         />
                         <Line type="monotone" dataKey="export" name="수출" stroke="var(--color-positive)" strokeWidth={1.5} dot={{ r: 2 }} />
                         <Line type="monotone" dataKey="import" name="수입" stroke="var(--color-accent)" strokeWidth={1.5} dot={{ r: 2 }} />

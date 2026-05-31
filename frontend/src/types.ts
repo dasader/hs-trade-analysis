@@ -19,10 +19,12 @@ export interface Top5Country {
   ratio: number;
 }
 
+import type { RiskGrade } from './utils/risk';
+
 export interface RiskIndicator {
   value: number;
   score: number;
-  grade: '안전' | '양호' | '주의' | '위험';
+  grade: RiskGrade;
   description: string;
   country_name?: string;
   continent_count?: number;
@@ -31,7 +33,7 @@ export interface RiskIndicator {
 
 export interface SupplyChainRisk {
   overall_score: number;
-  overall_grade: '안전' | '양호' | '주의' | '위험';
+  overall_grade: RiskGrade;
   indicators: {
     hhi: RiskIndicator;
     top1_dependency: RiskIndicator;
@@ -78,7 +80,6 @@ export interface AnalysisResult extends HsCodeResult {
     blocs: string[];
   };
   errors?: { hs_code: string; year: number; error: string }[];
-  export_control?: ExportControl;
 }
 
 export interface AnalyzeRequest {
